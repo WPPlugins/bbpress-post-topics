@@ -3,7 +3,7 @@ Contributors: ddean
 Tags: bbpress, topic, forum, post, page, comments, discussion
 Requires at least: 3.0
 Tested up to: 3.2.1
-Stable tag: 0.2
+Stable tag: 0.3
 
 Replace the comments on your WordPress blog posts with topics from an integrated bbPress install
 
@@ -28,7 +28,16 @@ This is still very new code!  Please do not use on production sites without exte
 
 No questions yet, so fire away!
 
+== Screenshots ==
+
+1. The post meta box
+
 == Changelog ==
+
+= 0.3 =
+* Added: show reply count instead of comment count for posts with an attached forum topic
+* Changed: display an error if bbPress is not detected instead of failing silently
+* Changed: how bbPress is detected
 
 = 0.2 =
 * Added: can use a topic ID or topic post_name/slug for existing topic
@@ -39,6 +48,7 @@ No questions yet, so fire away!
 = 0.1 =
 Initial Release
 
-== Known Issues ==
+== Upgrade Notice ==
 
-The text `Comments Off` may still display above the forum topic at the bottom of the post
+= 0.3 =
+Better error handling and improved integration
