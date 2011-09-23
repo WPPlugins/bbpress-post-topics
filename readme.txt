@@ -1,9 +1,10 @@
 === bbPress Topics for Posts ===
 Contributors: ddean
+Donate link: https://www.paypal.com/cgi-bin/webscr?cmd=_donations&business=6BKDCMJRYPKNN&lc=US&item_name=bbPress%20Post%20Topics&currency_code=USD
 Tags: bbpress, topic, forum, post, page, comments, discussion
 Requires at least: 3.0
 Tested up to: 3.2.1
-Stable tag: 0.3
+Stable tag: 0.4
 
 Replace the comments on your WordPress blog posts with topics from an integrated bbPress install
 
@@ -34,6 +35,11 @@ No questions yet, so fire away!
 
 == Changelog ==
 
+= 0.4 =
+* Added: option to show only replies on the post / page
+* Fixed: link in forum topic was to nowhere - thanks, justin-mason
+* Fixed: could not select child forums when creating a new topic - thanks, justin-mason
+
 = 0.3 =
 * Added: show reply count instead of comment count for posts with an attached forum topic
 * Changed: display an error if bbPress is not detected instead of failing silently
@@ -49,6 +55,9 @@ No questions yet, so fire away!
 Initial Release
 
 == Upgrade Notice ==
+
+= 0.4 =
+Fixed a bug that put an empty link into forum topics. All users should upgrade.
 
 = 0.3 =
 Better error handling and improved integration
