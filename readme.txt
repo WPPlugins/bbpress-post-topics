@@ -3,8 +3,8 @@ Contributors: ddean
 Donate link: https://www.paypal.com/cgi-bin/webscr?cmd=_donations&business=6BKDCMJRYPKNN&lc=US&item_name=bbPress%20Post%20Topics&currency_code=USD
 Tags: bbpress, topic, forum, post, page, comments, discussion
 Requires at least: 3.0
-Tested up to: 3.2.1
-Stable tag: 0.5
+Tested up to: 3.3-beta1
+Stable tag: 0.6
 
 Replace the comments on your WordPress blog posts with topics from an integrated bbPress install
 
@@ -34,9 +34,14 @@ See <a href="http://www.simplethemes.com/tutorials/help/disable-comments-in-word
 == Screenshots ==
 
 1. The post Discussion meta box
-2. Default post settings on the Discussion page
+1. Default post settings on the Discussion page
 
 == Changelog ==
+
+= 0.6 =
+* Added: `bbppt_topic_content` filter to let others change the content of new topics
+* Changed: Made error strings more detailed when creating or assigning a topic fails
+* Fixed: translation function error (used `_(` instead of `__(` - D'oh!) - thanks, justin-mason and David100351
 
 = 0.5 =
 * Added: can set creating a bbPress topic for discussion as default for new posts
@@ -62,6 +67,9 @@ See <a href="http://www.simplethemes.com/tutorials/help/disable-comments-in-word
 Initial Release
 
 == Upgrade Notice ==
+
+= 0.6 =
+Fixed a typo that generates a warning. All users should upgrade.
 
 = 0.5 =
 Added settings to Discussion page to make bbPress topics the default commenting option
