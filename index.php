@@ -5,8 +5,8 @@ Plugin Name: bbPress Topics for Posts
 Plugin URI: http://www.generalthreat.com/projects/bbpress-post-topics
 Description: Give authors the option to replace the comments on a WordPress blog post with a topic from an integrated bbPress install
 Author: David Dean
-Version: 0.9.5
-Revision Date: 01/16/2012
+Version: 1.0
+Revision Date: 02/04/2012
 Requires at least: WP 3.0, bbPress 2.0-rc1
 Tested up to: WP 3.3.1 , bbPress 2.0.2
 Author URI: http://www.generalthreat.com/
@@ -33,6 +33,7 @@ class BBP_PostTopics {
 		$bbpress_topic_status	= $bbpress_topic_options['enabled'] != false;
 		$bbpress_topic_display	= $bbpress_topic_options['display'];
 		$bbpress_topic_slug		= $bbpress_topic_options['topic_id'];
+		
 		if($bbpress_topic_slug) {
 			$bbpress_topic = bbp_get_topic( $bbpress_topic_slug);
 			$bbpress_topic_slug = $bbpress_topic->post_name;
@@ -77,9 +78,6 @@ class BBP_PostTopics {
 				}
 				$xsort_select_string .= '</select>';
 
-				$link_input_value = ( isset( $bbpress_topic_options['display-extras']['link-text'] ) ? $bbpress_topic_options['display-extras']['link-text'] : '' );
-				$link_input_string = '<input type="text" name="bbpress_topic[display-extras][link-text]" class="regular-text" id="bbpress_topic_display_link_text" value="' . $link_input_value . '" />';
-				
 				/** Build list of display formats, including custom ones */
 				$display_formats = array(
 					'topic'		=> __( 'Entire topic', 'bbpress-post-topics' ),
@@ -93,7 +91,7 @@ class BBP_PostTopics {
 				<fieldset>
 					<?php foreach ($display_formats as $format_code => $format_label) : ?>
 					<input type="radio" name="bbpress_topic[display]" id="bbpress_topic_display_<?php echo $format_code ?>" value="<?php echo $format_code ?>" <?php checked($bbpress_topic_options['display'], $format_code ) ?> /><label for="bbpress_topic_display_<?php echo $format_code ?>"><?php echo $format_label ?></label><br />
-					<? endforeach; ?>
+					<?php endforeach; ?>
 				</fieldset>
 			</div>
 		</div>
@@ -116,7 +114,6 @@ class BBP_PostTopics {
 					jQuery('#bbpress_topic_display_options').show();
 				}
 			});
-
 			
 			/** disable topic slug field when a forum is selected to prevent confusion */
 			jQuery('#bbpress_topic_forum').change(function() {
@@ -165,7 +162,7 @@ class BBP_PostTopics {
 
 			$bbppt_options = $_POST['bbpress_topic'];
 			
-			$use_defaults = isset($bbppt_options['use_defaults']); 
+			$use_defaults = isset($bbppt_options['use_defaults']);
 			
 			if(!function_exists('bbp_has_forums')) {
 				?><br /><p><?php _e('bbPress Topics for Posts cannot process this request because it cannot detect your bbPress setup.','bbpress-post-topics'); ?></p><?php
@@ -184,7 +181,7 @@ class BBP_PostTopics {
 				
 			}
 			
-			if( ! empty($topic_slug) ) {
+			if( ! empty( $topic_slug ) ) {
 				/** if user has selected an existing topic */
 				
 				if(is_numeric($topic_slug)) {
@@ -204,6 +201,7 @@ class BBP_PostTopics {
 					if( $use_defaults ) {
 						update_post_meta( $post_ID, 'bbpress_discussion_use_defaults', true );
 					} else {
+						delete_post_meta( $post_ID, 'bbpress_discussion_use_defaults' );
 						update_post_meta( $post_ID, 'bbpress_discussion_display_format', $topic_display );
 						update_post_meta( $post_ID, 'bbpress_discussion_display_extras', $topic_display_extras );
 					}
@@ -354,7 +352,7 @@ class BBP_PostTopics {
 	 */
 	function add_discussion_page_settings() {
 		register_setting( 'discussion', 'bbpress_discussion_defaults' );
-		register_setting( 'discussion', 'bbpress_discussion_text' );
+		register_setting( 'discussion', 'bbpress_discussion_text', array( &$this, 'sanitize_text_settings' ) );
 		add_settings_field( 'bbpress_discussion_defaults', __('bbPress Topics for Posts Defaults','bbpress-post-topics'), array(&$this,'general_discussion_settings'), 'discussion', 'default', array('label_for'=>'bbpress_discussion_defaults_enabled') );
 		add_settings_field( 'bbpress_discussion_text', __('bbPress Topics for Posts Strings','bbpress-post-topics'), array(&$this,'general_discussion_text_settings'), 'discussion', 'default' );
 	}
@@ -363,6 +361,13 @@ class BBP_PostTopics {
 	 * Section for setting defaults for bbPress Topics for Posts
 	 */
 	function general_discussion_settings() {
+		
+		if( ! function_exists( 'bbp_has_forums' ) ) {
+			?>
+			<p><?php _e( 'You must install or enable bbPress to use this plugin.', 'bbpress-post-topics' ); ?></p>
+			<?php
+			return;
+		}
 		
 		$ex_options = get_option( 'bbpress_discussion_defaults' );
 		
@@ -389,7 +394,7 @@ class BBP_PostTopics {
 		<label for=""><?php _e('On the post page, show:'); ?></label><br />
 		<?php
 
-		$xreplies_count = isset($ex_options['display-extras][xcount']) ? $ex_options['display-extras][xcount'] : 5;
+		$xreplies_count = isset($ex_options['display-extras']['xcount']) ? $ex_options['display-extras']['xcount'] : 5;
 		$xreplies_count_string = '<input type="text" name="bbpress_discussion_defaults[display-extras][xcount]" value="' . $xreplies_count . '" class="small-text" maxlength="3" />';
 
 		$xreplies_sort_options = array(
@@ -399,7 +404,7 @@ class BBP_PostTopics {
 
 		$xsort_select_string = '<select name="bbpress_discussion_defaults[display-extras][xsort]" id="bbpress_discussion_defaults_display_sort">';
 		foreach($xreplies_sort_options as $option => $label) {
-			$xsort_select_string .= '<option value="' . $option . '" ' . selected( $ex_options['display-extras][xsort'], $option, false ) . '>' . $label . '</option>';
+			$xsort_select_string .= '<option value="' . $option . '" ' . selected( $ex_options['display-extras']['xsort'], $option, false ) . '>' . $label . '</option>';
 		}
 		$xsort_select_string .= '</select>';
 		
@@ -417,7 +422,7 @@ class BBP_PostTopics {
 		<fieldset>
 			<?php foreach ($display_formats as $format_code => $format_label) : ?>
 			<input type="radio" name="bbpress_discussion_defaults[display]" id="bbpress_discussion_default_display_<?php echo $format_code ?>" value="<?php echo $format_code ?>" <?php checked($ex_options['display'], $format_code ) ?> /><label for="bbpress_discussion_default_display_<?php echo $format_code ?>"><?php echo $format_label ?></label><br />
-			<? endforeach; ?>
+			<?php endforeach; ?>
 		</fieldset>
 		<?php
 		
@@ -430,6 +435,13 @@ class BBP_PostTopics {
 	 */
 	function general_discussion_text_settings() {
 
+		if( ! function_exists( 'bbp_has_forums' ) ) {
+			?>
+			<p><?php _e( 'You must install or enable bbPress to use this plugin.', 'bbpress-post-topics' ); ?></p>
+			<?php
+			return;
+		}
+		
 		$text_options = get_option( 'bbpress_discussion_text' );
 		
 		if(isset($text_options['topic-text'])) {
@@ -469,6 +481,20 @@ class BBP_PostTopics {
 	}
 	
 	/**
+	 * Sanitize the general discussion strings
+	 */
+	function sanitize_text_settings( $strings ) {
+		
+		if( isset( $strings['topic-text'] ) ) {
+			
+			$strings['topic-text'] = wp_kses_post( $strings['topic-text'] );
+			
+		}
+		
+		return $strings;
+	}
+	
+	/**
 	 * Handle retrieving topic options for posts, including default processing
 	 * @param int $ID ID of post
 	 * @param string $option_name Optional name of an option to filter by
@@ -481,6 +507,10 @@ class BBP_PostTopics {
 		 */
 
 		$defaults = get_option( 'bbpress_discussion_defaults' );
+		if( ! array_key_exists( 'display-extras', $defaults ) ) {
+			$defaults['display-extras'] = array();
+		}
+
 		$strings  = get_option( 'bbpress_discussion_text' );
 		
 		if(
@@ -493,7 +523,7 @@ class BBP_PostTopics {
 			$display_extras = maybe_unserialize( $defaults['display-extras'] );
 			
 			$options = array(
-				'enabled'			=> $defaults['enabled'],
+				'enabled'			=> get_post_meta( $ID, 'use_bbpress_discussion_topic', true ) || $defaults['enabled'],
 				'use_defaults'		=> true,
 				'topic_id'			=> get_post_meta( $ID, 'bbpress_discussion_topic_id', true ),
 				'forum_id'			=> $defaults['forum_id'],
@@ -571,7 +601,7 @@ function bbppt_activate() {
 	unset($ex_options['hide_topic']);
 	
 	/** Update link text storage to new format - old format was never released, but was available in dev version */
-	if( isset($ex_options['display-extras']['link-text']))	{
+	if( isset( $ex_options['display-extras'] ) && isset( $ex_options['display-extras']['link-text'] ) )	{
 		$text_options['link-text'] = $ex_options['display-extras']['link-text'];
 		update_option( 'bbpress_discussion_text', $text_options );
 		unset($ex_options['display-extras']['link-text']);
