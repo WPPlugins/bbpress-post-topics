@@ -4,7 +4,7 @@ Donate link: https://www.paypal.com/cgi-bin/webscr?cmd=_donations&business=6BKDC
 Tags: bbpress, topic, forum, post, page, comments, discussion
 Requires at least: 3.0
 Tested up to: 3.4.1
-Stable tag: 1.3
+Stable tag: 1.4
 
 Replace the comments on your WordPress blog posts with topics from an integrated bbPress install
 
@@ -34,6 +34,11 @@ See <a href="http://www.simplethemes.com/tutorials/help/disable-comments-in-word
 1. Comment bubble replaced with the number of forum posts
 
 == Changelog ==
+
+= 1.4 =
+* Fixed: duplicate topics created when updating posts with a default forum set - thanks, nchiari
+* Fixed: could not access multiple pages of replies from post - thanks, oddcopter
+* Added: bulk create topics for existing posts from the Discussion settings page
 
 = 1.3 =
 * Added: support for copying existing comments to bbPress topic - thanks, javiarques!
@@ -106,6 +111,9 @@ See <a href="http://www.simplethemes.com/tutorials/help/disable-comments-in-word
 Initial Release
 
 == Upgrade Notice ==
+
+= 1.4 =
+Bug fix for duplicate topics, pagination issues; added bulk processing of existing posts
 
 = 1.3 =
 Bug fix for forum selection and: import existing comments, use your own copies of template files
