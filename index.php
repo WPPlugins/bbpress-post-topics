@@ -5,14 +5,15 @@ Plugin Name: bbPress Topics for Posts
 Plugin URI: http://www.generalthreat.com/projects/bbpress-post-topics
 Description: Give authors the option to replace the comments on a WordPress blog post with a topic from an integrated bbPress install
 Author: David Dean
-Version: 1.4
-Revision Date: 08/19/2012
+Version: 1.5
+Revision Date: 10/18/2012
 Requires at least: WP 3.0, bbPress 2.0
-Tested up to: WP 3.4.1 , bbPress 2.1.2
+Tested up to: WP 3.5-beta2 , bbPress 2.1.2
 Author URI: http://www.generalthreat.com/
 */
 
 include dirname( __FILE__ ) . '/compatibility.php';
+include dirname( __FILE__ ) . '/template.php';
 include dirname( __FILE__ ) . '/ajax.php';
 
 /** load localization files if present */
@@ -34,8 +35,8 @@ class BBP_PostTopics {
 		global $post;
 		$the_post = $post;
 
-		if(!function_exists('bbp_has_forums')) {
-			?><br /><p><?php _e('bbPress Topics for Posts has been enabled, but cannot detect your bbPress setup.','bbpress-post-topics'); ?></p><?php
+		if( ! function_exists( 'bbp_has_forums' ) ) {
+			?><br /><p><?php _e( 'bbPress Topics for Posts has been enabled, but cannot detect your bbPress setup.', 'bbpress-post-topics' ); ?></p><?php
 			return;
 		}
 		
@@ -61,6 +62,7 @@ class BBP_PostTopics {
 		} 
 		?>
 		<br />
+		<input type="hidden" name="bbpress_topic[form_displayed]" value="true" />
 		<label for="bbpress_topic_status" class="selectit"><input name="bbpress_topic[enabled]" type="checkbox" id="bbpress_topic_status" value="open" <?php checked($bbpress_topic_status); ?> /> <?php _e( 'Use a bbPress forum topic for comments on this post.', 'bbpress-post-topics' ); ?></label><br />
 		<div id="bbpress_topic_status_options" class="inside" style="display: <?php echo checked($bbpress_topic_status, true, false) ? 'block' : 'none' ?>;">
 			<h4>bbPress Topic Options</h4>
@@ -185,34 +187,80 @@ class BBP_PostTopics {
 		if( $post->post_status == 'auto-draft' )
 			return;
 
-		/** Only process when the post is published */
-		if( ! in_array( $post->post_status, apply_filters( 'bbppt_eligible_post_status', array( 'publish' ) ) ) )
-			return;
-		
 		/** Only process for post types we specify */
 		if( !in_array( $post->post_type, apply_filters( 'bbppt_eligible_post_types', array( 'post', 'page' ) ) ) ) {
 			return;			
 		}
 		
-		/**
-		 * If this is an XMLRPC post, we have to use the defaults.
-		 * Otherwise, check the POST for any custom settings
-		 */
-		if( $this->xmlrpc_post ) {
+		if( isset( $_POST['bbpress_topic'] ) ) {
+			/**
+			 * Post was created through the full post editor form
+ 			 * Check the POST for settings
+			 */
+			
+			if( $_POST['bbpress_topic']['enabled'] == 'open' ) {
+				
+				$bbppt_options = $_POST['bbpress_topic'];
+				$create_topic = true;
+				$use_defaults = isset( $bbppt_options['use_defaults'] );
+
+				bbppt_debug( 'Processing a topic for regular post ' . $post_ID . ' with the following settings: ' . print_r( $bbppt_options, true ) );
+				bbppt_debug( 'Creating topic?: ' . $create_topic . '; using defaults?: ' . $use_defaults );
+				
+			} else {
+				
+				$create_topic = false;
+				bbppt_debug( 'NOT creating a topic for regular post ' . $post_ID );
+				
+			}
+			
+		} else if( get_post_meta( $post_ID, 'bbpress_discussion_topic_id', true ) ) {
+			/**
+			 * If post has an existing topic, use its settings
+			 */
+			
+			$bbppt_options = $this->get_topic_options_for_post( $post_ID );
+			$create_topic = ( isset($bbppt_options['enabled']) && $bbppt_options['enabled'] );
+			$use_defaults = ( isset( $bbppt_options['use_defaults'] ) && $bbppt_options['use_defaults'] );
+			
+			bbppt_debug( 'Processing topic for existing post ' . $post_ID . ' with the following settings: ' . print_r( $bbppt_options, true ) );
+			bbppt_debug( 'Creating topic?: ' . $create_topic . '; using defaults?: ' . $use_defaults );
+			
+		} else if( $this->has_draft_settings( $post ) ) {
+			/**
+			 * If the post has draft settings saved, use draft settings
+			 */
+		
+			$bbppt_options = $this->get_draft_settings( $post );
+			$create_topic = ( isset($bbppt_options['enabled']) && $bbppt_options['enabled'] == 'open' );
+			$use_defaults = ( isset( $bbppt_options['use_defaults'] ) && $bbppt_options['use_defaults'] );
+			
+			bbppt_debug( 'Processing a topic for draft post ' . $post_ID . ' with the following settings: ' . print_r( $bbppt_options, true ) );
+			bbppt_debug( 'Creating topic?: ' . $create_topic . '; using defaults?: ' . $use_defaults );
+			
+		} else {
+			/**
+			 * Post was created through some other means (including XML-RPC) - use defaults
+			 */
+			
 			$bbppt_options = get_option( 'bbpress_discussion_defaults' );
 			$create_topic = ( isset($bbppt_options['enabled']) && $bbppt_options['enabled'] == 'on' );
 			$use_defaults = true;
-		} else {
 			
-			if( isset($_POST['bbpress_topic']) && $_POST['bbpress_topic']['enabled'] == 'open' ) {
-				$bbppt_options = $_POST['bbpress_topic'];
-				$create_topic = true;
-				$use_defaults = isset($bbppt_options['use_defaults']);
-			} else {
-				$create_topic = false;
-			}
+			bbppt_debug( 'Processing a topic for unattended post ' . $post_ID . ' with the following settings: ' . print_r( $bbppt_options, true ) );
+			bbppt_debug( 'Creating topic?: ' . $create_topic . '; using defaults?: ' . $use_defaults );
 			
 		}
+
+		/** If post is saved as a draft, store selected settings for publication later */
+		if( in_array( $post->post_status, apply_filters( 'bbppt_draft_post_status', array( 'draft', 'future' ) ) ) ) {
+			$this->set_draft_settings( $bbppt_options, $post );
+			return;
+		}
+
+		/** Only process further when the post is published */
+		if( ! in_array( $post->post_status, apply_filters( 'bbppt_eligible_post_status', array( 'publish' ) ) ) )
+			return;
 		
 		/**
 		 * The user requested to use a bbPress topic for discussion
@@ -224,8 +272,8 @@ class BBP_PostTopics {
 				return;
 			}
 
-			$topic_slug		= isset($bbppt_options['slug']) ? $bbppt_options['slug'] : '' ;
-			$topic_forum	= isset($bbppt_options['forum_id']) ? (int)$bbppt_options['forum_id'] : 0 ;
+			$topic_slug		= isset( $bbppt_options['slug'] ) ? $bbppt_options['slug'] : '' ;
+			$topic_forum	= isset( $bbppt_options['forum_id'] ) ? (int)$bbppt_options['forum_id'] : 0 ;
 			
 			if( ! $use_defaults ) {
 				
@@ -237,18 +285,18 @@ class BBP_PostTopics {
 			}
 			
 			if( ! empty( $topic_slug ) ) {
-
+				
 				/** if user has selected an existing topic */
 				
-				if(is_numeric($topic_slug)) {
+				if( is_numeric( $topic_slug ) ) {
 					$topic = bbp_get_topic( (int)$topic_slug );
 				} else {
 					$topic = bbppt_get_topic_by_slug( $topic_slug );
 				}
 				
-				if($topic == null) {
+				if( $topic == null ) {
 					// return an error of some kind
-					wp_die(__('There was an error with your selected topic.','bbpress-post-topics'),__('Error Locating bbPress Topic','bbpress-post-topics'));
+					wp_die( __( 'There was an error with your selected topic.', 'bbpress-post-topics' ), __( 'Error Locating bbPress Topic', 'bbpress-post-topics' ) );
 				} else {
 					$topic_ID = $topic->ID;
 					update_post_meta( $post_ID, 'use_bbpress_discussion_topic', true );
@@ -258,7 +306,7 @@ class BBP_PostTopics {
 					if( $bbppt_options['copy_tags'] ) {
 						$post_tags = wp_get_post_tags( $post_ID );
 						$post_tags = array_map( create_function( '$term', 'return $term->name;' ), $post_tags );
-						wp_set_post_terms( $topic_ID, join(',',$post_tags), bbp_get_topic_tag_tax_id(), true );
+						wp_set_post_terms( $topic_ID, join( ',', $post_tags ), bbp_get_topic_tag_tax_id(), true );
 						update_post_meta( $post_ID, 'bbpress_discussion_tags_copied', time() );
 					}
 					
@@ -277,30 +325,31 @@ class BBP_PostTopics {
 					}
 					
 				}
+				do_action( 'bbppt_topic_assigned', $post_ID, $topic_ID );
 				
 			} else if($topic_forum != 0) {
 				/** if user has opted to create a new topic */
 
-				$new_topic = $this->build_new_topic( $post, $topic_forum );
+				$topic_ID = $this->build_new_topic( $post, $topic_forum );
 				
-				if( ! $new_topic ) {
+				if( ! $topic_ID ) {
 					// return an error of some kind
 					wp_die(__('There was an error creating a new topic.','bbpress-post-topics'),__('Error Creating bbPress Topic','bbpress-post-topics'));
 				} else {
 					update_post_meta( $post_ID, 'use_bbpress_discussion_topic', true );
-					update_post_meta( $post_ID, 'bbpress_discussion_topic_id', $new_topic );
+					update_post_meta( $post_ID, 'bbpress_discussion_topic_id', $topic_ID );
 
 					/** Update topic with tags from the post */
 					if( $bbppt_options['copy_tags'] ) {
 						$post_tags = wp_get_post_tags( $post_ID );
 						$post_tags = array_map( create_function( '$term', 'return $term->name;' ), $post_tags );
-						wp_set_post_terms( $new_topic, join(',',$post_tags), bbp_get_topic_tag_tax_id(), false );
+						wp_set_post_terms( $topic_ID, join( ',', $post_tags ), bbp_get_topic_tag_tax_id(), false );
 						update_post_meta( $post_ID, 'bbpress_discussion_tags_copied', time() );
 					}
 					
 					/** Export comments from the post to the new bbPress topic */
 					if( $bbppt_options['copy_comments'] ) {
-						bbppt_import_comments( $post_ID, $new_topic );
+						bbppt_import_comments( $post_ID, $topic_ID );
 						update_post_meta( $post_ID, 'bbpress_discussion_comments_copied', time() );
 					}
 					
@@ -312,6 +361,7 @@ class BBP_PostTopics {
 					}
 					
 				}
+				do_action( 'bbppt_topic_created', $post_ID, $topic_ID );
 				
 			}
 		} else {
@@ -320,11 +370,19 @@ class BBP_PostTopics {
 			delete_post_meta( $post_ID, 'bbpress_discussion_use_defaults' );
 			delete_post_meta( $post_ID, 'bbpress_discussion_display_format' );
 			delete_post_meta( $post_ID, 'bbpress_discussion_display_extras' );
+			delete_post_meta( $post_ID, 'bbpress_discussion_tags_copied' );
+			delete_post_meta( $post_ID, 'bbpress_discussion_comments_copied' );
 		}
+		
+		$this->delete_draft_settings( $post_ID );
+		do_action( 'bbppt_topic_associated', $post_ID, $topic_ID );
+		
 	}
 	
 	/**
 	 * Create the new topic when selected, including shortcode substitution
+	 * @param WP_Post $post post object to associate with new topic
+	 * @param int $topic_forum ID of forum to hold new topic
 	 */
 	function build_new_topic( $post, $topic_forum ) {
 
@@ -357,7 +415,9 @@ class BBP_PostTopics {
 			'post_parent'   => (int)$topic_forum,
 			'post_author'   => $post->post_author,
 			'post_content'  => $topic_content,
-			'post_title'    => $post->post_title
+			'post_title'    => $post->post_title,
+			'post_date'		=> $post->post_date,
+			'post_date_gmt'	=> $post->post_date_gmt
 		);
 		
 		$new_topic_meta = array(
@@ -414,14 +474,44 @@ class BBP_PostTopics {
 	 */
 	function maybe_change_comments_number( $number, $post_ID ) {
 		
-		if(!function_exists('bbp_has_forums'))	return $number;
+		if( ! function_exists( 'bbp_has_forums' ) )	return $number;
 		
-		if(get_post_meta( $post_ID, 'use_bbpress_discussion_topic', true)) {
-			$topic_ID = get_post_meta( $post_ID, 'bbpress_discussion_topic_id', true);
+		if( get_post_meta( $post_ID, 'use_bbpress_discussion_topic', true ) ) {
+			$topic_ID = get_post_meta( $post_ID, 'bbpress_discussion_topic_id', true );
 			return bbp_get_topic_reply_count( $topic_ID );
 		}
 		
 		return $number;
+	}
+
+	/**
+	 * Delete the bbPress topic associated with a post being deleted unless:
+	 *  - that topic is also associated with another post
+	 *  - cancelled by 'bbppt_do_delete_topic' filter
+	 * @param int post_ID ID of the post being deleted
+	 */
+	function maybe_delete_topic( $post_ID ) {
+		
+		if( get_post_meta( $post_ID, 'use_bbpress_discussion_topic', true ) ) {
+			
+			$topic_ID = get_post_meta( $post_ID, 'bbpress_discussion_topic_id', true );
+			
+			$affected_posts = get_posts(
+				array(
+					'post_type'		=> apply_filters( 'bbppt_eligible_post_types', array( 'post', 'page' ) ),
+					'meta_key'		=> 'bbpress_discussion_topic_id',
+					'meta_value'	=> $topic_ID
+				)
+			);
+			
+			if( count( $affected_posts ) == 1 && apply_filters( 'bbppt_do_delete_topic', true, $topic_ID ) ) {
+				
+				// Delete topic
+				bbp_delete_topic( $topic_ID );
+				
+			}
+			
+		}		
 	}
 	
 	
@@ -438,7 +528,7 @@ class BBP_PostTopics {
 		add_settings_field( 'bbpress_discussion_defaults', __('bbPress Topics for Posts Defaults','bbpress-post-topics'), array(&$this,'general_discussion_settings'), 'discussion', 'default', array('label_for'=>'bbpress_discussion_defaults_enabled') );
 		add_settings_field( 'bbpress_discussion_text', __('bbPress Topics for Posts Strings','bbpress-post-topics'), array(&$this,'general_discussion_text_settings'), 'discussion', 'default' );
 		
-		wp_register_script( 'bbppt-admin-script', WP_PLUGIN_URL . '/bbpress-post-topics/inc/bbppt-admin.js', array('jquery') );
+		wp_register_script( 'bbppt-admin-script', plugins_url( 'inc/bbppt-admin.js', __FILE__ ), array('jquery') );
 		wp_localize_script( 'bbppt-admin-script', 'bbPPTStrings', array(
 			'disabledTitle'	=> __('Disabled - save changes or reload to enable','bbpress-post-topics'),
 			'imgSrc'		=> ADMIN_COOKIE_PATH . '/images/wpspin_light.gif'
@@ -476,12 +566,15 @@ class BBP_PostTopics {
 		<label for="bbpress_discussion_defaults_enabled"><?php printf(__('Create a new bbPress topic in %s %s for new posts','bbpress-post-topics'), '</label>', $forum_select_string); ?> 
 
 		<?php if($ex_options['enabled'] == 'on') : ?>
-		&mdash; <a class="button" id="create_topics" href="#" title="Create a topic with these settings for all posts without topics"><?php _e('Create topics for existing posts', 'bbpress-post-topics'); ?></a>
+		&mdash; <a class="button" id="create_topics" href="#" title="<?php _e('Create topics and apply these settings to all existing posts','bbpress-post-topics') ?>"><?php _e('Apply settings to existing posts', 'bbpress-post-topics'); ?></a>
 		<?php endif; ?>
 		<br />
 
 		<input type="checkbox" name="bbpress_discussion_defaults[copy_tags]" id="bbpress_discussion_defaults_copy_tags" <?php checked($ex_options['copy_tags'],'on') ?>>
 		<label for="bbpress_discussion_defaults_copy_tags"><?php _e('Copy post tags to new topics','bbpress-post-topics'); ?></label><br />
+
+		<input type="checkbox" name="bbpress_discussion_defaults[copy_comments]" id="bbpress_discussion_defaults_copy_comments" <?php checked($ex_options['copy_comments'],'on') ?>>
+		<label for="bbpress_discussion_defaults_copy_comments"><?php _e('Copy post comments to new topics (when available)','bbpress-post-topics'); ?></label><br />
 
 		<label for=""><?php _e( 'On the post page, show:', 'bbpress-post-topics' ); ?></label><br />
 		<?php
@@ -593,7 +686,7 @@ class BBP_PostTopics {
 	}
 	
 	/**
-	 * Handle retrieving topic options for posts, including default processing
+	 * Retrieve topic options for posts, including cases where defaults are used
 	 * @param int $ID ID of post
 	 * @param string $option_name Optional name of an option to filter by
 	 */
@@ -609,9 +702,16 @@ class BBP_PostTopics {
 			$defaults['display-extras'] = array();
 		}
 
-		$strings  = get_option( 'bbpress_discussion_text' );
+		$strings = get_option( 'bbpress_discussion_text' );
 		
-		if(
+		$draft_settings = $this->get_draft_settings( $ID );
+		
+		if( $draft_settings && $draft_settings['enabled'] && ! $draft_settings['use_defaults'] ) {
+			
+			/** Post has draft settings saved */
+			$options = $draft_settings;
+			
+		} else if(
 			get_post_meta( $ID, 'bbpress_discussion_use_defaults', true ) || 
 			! get_post_meta( $ID, 'bbpress_discussion_topic_id', true )
 		) {
@@ -624,7 +724,10 @@ class BBP_PostTopics {
 				'enabled'			=> get_post_meta( $ID, 'use_bbpress_discussion_topic', true ) || $defaults['enabled'],
 				'use_defaults'		=> true,
 				'topic_id'			=> get_post_meta( $ID, 'bbpress_discussion_topic_id', true ),
+				'slug'				=> get_post_meta( $ID, 'bbpress_discussion_topic_id', true ),
 				'forum_id'			=> $defaults['forum_id'],
+				'copy_tags'			=> $defaults['copy_tags'],
+				'copy_comments'		=> $defaults['copy_comments'],
 				'display'			=> $defaults['display'],
 				'display-extras'	=> $display_extras,
 				'text'				=> $strings
@@ -636,11 +739,11 @@ class BBP_PostTopics {
 
 			/** Remove legacy post meta when post is accessed */
 			if( get_post_meta( $ID, 'bbpress_discussion_hide_topic', true ) ) {
-				update_post_meta( $ID, 'bbpress_discussion_display_format', 'replies');
+				update_post_meta( $ID, 'bbpress_discussion_display_format', 'replies' );
 				delete_post_meta( $ID, 'bbpress_discussion_hide_topic' );
 				$display = 'replies';
 			} else if( ! get_post_meta( $ID, 'bbpress_discussion_display_format', true ) ) {
-				update_post_meta( $ID, 'bbpress_discussion_display_format', 'topic');
+				update_post_meta( $ID, 'bbpress_discussion_display_format', 'topic' );
 				$display = 'topic';
 			} else {
 				$display = get_post_meta( $ID, 'bbpress_discussion_display_format', true );
@@ -663,6 +766,9 @@ class BBP_PostTopics {
 				'enabled'			=> get_post_meta( $ID, 'use_bbpress_discussion_topic', true ),
 				'use_defaults'		=> false,
 				'topic_id'			=> get_post_meta( $ID, 'bbpress_discussion_topic_id', true ),
+				'slug'				=> get_post_meta( $ID, 'bbpress_discussion_topic_id', true ),
+				'copy_tags'			=> $defaults['copy_tags'],
+				'copy_comments'		=> $defaults['copy_comments'],
 				'display'			=> $display,
 				'display-extras'	=> $display_extras,
 				'text'				=> $strings
@@ -672,7 +778,43 @@ class BBP_PostTopics {
 		return $options;
 		
 	}
+
+	/** Functions for managing options for posts that have not been published */
 	
+	function has_draft_settings( $post = null ) {
+	
+		$post = get_post( $post );
+		if( ! is_object( $post ) )	return false;
+		
+		return get_post_meta( $post->ID, 'bbppt_draft_settings', true );
+		
+	}
+	
+	function get_draft_settings( $post = null ) {
+	
+		return $this->has_draft_settings( $post );
+		
+	}
+	
+	function set_draft_settings( $settings, $post = null ) {
+	
+		$post = get_post( $post );
+		if( ! is_object( $post ) )	return false;
+		
+		update_post_meta( $post->ID, 'bbppt_draft_settings', $settings );
+		
+	}
+	
+	function delete_draft_settings( $post = null ) {
+		
+		$post = get_post( $post );
+		if( ! is_object( $post ) )	return false;
+		
+		return delete_post_meta( $post->ID, 'bbppt_draft_settings', true );
+		
+	}
+
+
 }
 
 $bbp_post_topics = new BBP_PostTopics;
@@ -681,6 +823,7 @@ add_action( 'post_comment_status_meta_box-options', array( &$bbp_post_topics, 'd
 add_action( 'save_post', 			array( &$bbp_post_topics, 'process_topic_option' ), 10, 2 );
 add_action( 'admin_init', 			array( &$bbp_post_topics, 'add_discussion_page_settings' ) );
 add_action( 'xmlrpc_call', 			array( &$bbp_post_topics, 'catch_xmlrpc_post' ) );
+add_action( 'before_delete_post',	array( &$bbp_post_topics, 'maybe_delete_topic' ) );
 add_filter( 'comments_template', 	array( &$bbp_post_topics, 'maybe_change_comments_template' ) );
 add_filter( 'get_comments_number', 	array( &$bbp_post_topics, 'maybe_change_comments_number' ), 10, 2 );
 
@@ -808,11 +951,11 @@ function bbppt_locate_template( $template_name, $load = false ) {
 }
 
 /**
- * Create bbPress replies with already existing comments
+ * Create bbPress replies with existing comments on a post
  * 
  * @author javiarques
- * @param int $post_id
- * @param int $topic_id
+ * @param int $post_id ID of the post whose comments to import to topic
+ * @param int $topic_id ID of the topic where comments will be added as replies
  */
 function bbppt_import_comments( $post_id, $topic_id ) {
 	
@@ -831,7 +974,8 @@ function bbppt_import_comments( $post_id, $topic_id ) {
 			/** Allow individual comments to be skipped with `bbppt_do_import_comment` filter
 			 *  By default, skip comments that have already been imported
 			 */
-			if( ! apply_filters( 'bbppt_do_import_comment', ! get_comment_meta( $post_comment->comment_ID, 'bbppt_imported', true ), $post_comment ) )	continue;
+			if( ! apply_filters( 'bbppt_do_import_comment', ! get_comment_meta( $post_comment->comment_ID, 'bbppt_imported', true ), $post_comment ) )
+				continue;
 
 			// If user is not registered
 			if ( empty( $post_comment->user_id ) ) {
@@ -904,15 +1048,14 @@ function bbppt_process_existing_posts() {
 		$posts = get_posts(
 			array(
 				'numberposts'	=> 1000,
-				'offset'		=> $offset
+				'offset'		=> $offset,
+				'post_type'		=> apply_filters( 'bbppt_eligible_post_types', array( 'post' ) )
 			)
 		);
 		
 		if( $posts ) {
 			foreach($posts as $post) {
-				if( ! get_post_meta( $post->ID, 'bbpress_discussion_topic_id' ) ) {
-					$bbp_post_topics->process_topic_option( $post->ID, $post );
-				}
+				$bbp_post_topics->process_topic_option( $post->ID, $post );
 			}
 			$offset += 1000;
 			
@@ -921,6 +1064,25 @@ function bbppt_process_existing_posts() {
 	} while( $posts != null );
 	
 	return true;
+	
+}
+
+
+/**
+ * Debugging function
+ */
+function bbppt_debug( $message ) {
+
+	if( ! defined( 'WP_DEBUG') || ! WP_DEBUG )	return;
+
+	if(defined( 'WP_DEBUG_LOG') && WP_DEBUG_LOG ) {
+		$GLOBALS['wp_log']['bbpress-post-topics'][] = 'bbPress Topics for Posts: ' .  $message;
+		error_log('bbPress Topics for Posts: ' .  $message);
+	}
+
+	if( defined('WP_DEBUG_DISPLAY') && false !== WP_DEBUG_DISPLAY) {
+		echo '<div class="log">bbPress Topics for Posts: ' . $message . "</div>\n";
+	}
 	
 }
 
