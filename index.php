@@ -5,10 +5,10 @@ Plugin Name: bbPress Topics for Posts
 Plugin URI: http://www.generalthreat.com/projects/bbpress-post-topics
 Description: Give authors the option to replace the comments on a WordPress blog post with a topic from an integrated bbPress install
 Author: David Dean
-Version: 1.8
-Revision Date: 08/04/2013
+Version: 1.8.1
+Revision Date: 09/02/2013
 Requires at least: WP 3.1, bbPress 2.0
-Tested up to: WP 3.6 , bbPress 2.3.2
+Tested up to: WP 3.6 , bbPress 2.4
 Author URI: http://www.generalthreat.com/
 */
 
@@ -192,6 +192,8 @@ class BBP_PostTopics {
 			return;
 		}
 		
+		// TODO: combine existing topic and draft settings branches
+		
 		if( isset( $_POST['bbpress_topic'] ) ) {
 			/**
 			 * Post was created through the full post editor form
@@ -221,8 +223,8 @@ class BBP_PostTopics {
 			 */
 			
 			$bbppt_options = $this->get_topic_options_for_post( $post_ID );
-			$create_topic = ( isset($bbppt_options['enabled']) && $bbppt_options['enabled'] );
-			$use_defaults = ( isset( $bbppt_options['use_defaults'] ) && $bbppt_options['use_defaults'] );
+			$create_topic = ( ! empty( $bbppt_options['enabled'] ) );
+			$use_defaults = ( ! empty( $bbppt_options['use_defaults'] ) );
 			
 			bbppt_debug( 'Processing topic for existing post ' . $post_ID . ' with the following settings: ' . print_r( $bbppt_options, true ) );
 			bbppt_debug( 'Creating topic?: ' . $create_topic . '; using defaults?: ' . $use_defaults );
@@ -233,8 +235,8 @@ class BBP_PostTopics {
 			 */
 		
 			$bbppt_options = $this->get_draft_settings( $post );
-			$create_topic = ( isset($bbppt_options['enabled']) && $bbppt_options['enabled'] == 'open' );
-			$use_defaults = ( isset( $bbppt_options['use_defaults'] ) && $bbppt_options['use_defaults'] );
+			$create_topic = ( ! empty( $bbppt_options['enabled'] ) );
+			$use_defaults = ( ! empty( $bbppt_options['use_defaults'] ) );
 			
 			bbppt_debug( 'Processing a topic for draft post ' . $post_ID . ' with the following settings: ' . print_r( $bbppt_options, true ) );
 			bbppt_debug( 'Creating topic?: ' . $create_topic . '; using defaults?: ' . $use_defaults );
@@ -245,8 +247,9 @@ class BBP_PostTopics {
 			 */
 			
 			$bbppt_options = get_option( 'bbpress_discussion_defaults' );
-			$create_topic = ( isset($bbppt_options['enabled']) && $bbppt_options['enabled'] == 'on' );
+			$create_topic = ( ! empty( $bbppt_options['enabled'] ) );
 			$use_defaults = true;
+			$bbppt_options['use_defaults'] = $use_defaults;
 			
 			bbppt_debug( 'Processing a topic for unattended post ' . $post_ID . ' with the following settings: ' . print_r( $bbppt_options, true ) );
 			bbppt_debug( 'Creating topic?: ' . $create_topic . '; using defaults?: ' . $use_defaults );
@@ -559,7 +562,7 @@ class BBP_PostTopics {
 			'display-extras' => false
 		);
 		
-		$ex_options = array_merge( $ex_options, get_option( 'bbpress_discussion_defaults' ) );
+		$ex_options = wp_parse_args( get_option( 'bbpress_discussion_defaults' ), $ex_options );
 		
 		$forum_dropdown_options = array(
 			'selected'      => $ex_options['forum_id'],
