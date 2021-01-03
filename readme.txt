@@ -2,8 +2,8 @@
 Contributors: ddean, casiepa, robin-w
 Tags: bbpress, topic, forum, comments, discussion
 Requires at least: 3.1
-Tested up to: 4.9
-Stable tag: 1.8.1
+Tested up to: 5.6
+Stable tag: 1.8.2
 
 Replace the comments on your WordPress blog posts with topics from an integrated bbPress install
 
@@ -33,6 +33,10 @@ See <a href="http://www.simplethemes.com/tutorials/help/disable-comments-in-word
 1. Comment bubble replaced with the number of forum posts
 
 == Changelog ==
+
+= 1.8.2 = 
+*fixed call to deprecated function in comment-bbpress.php line 15
+*amended index.php to allow for gutenberg page and post meta boxes
 
 = 1.8.1 =
 * Fixed: Posts with draft settings did not have topics created under certain circumstances - thanks, Opinynated

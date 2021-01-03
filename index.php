@@ -5,12 +5,32 @@ Plugin Name: bbPress Topics for Posts
 Plugin URI: http://www.generalthreat.com/projects/bbpress-post-topics
 Description: Give authors the option to replace the comments on a WordPress blog post with a topic from an integrated bbPress install
 Author: David Dean
-Version: 1.8.1
-Revision Date: 09/02/2013
-Requires at least: WP 3.1, bbPress 2.0
-Tested up to: WP 3.6 , bbPress 2.4
+Version: 1.8.2
+Revision Date: 12/12/2020
 Author URI: http://www.generalthreat.com/
+Text Domain: bbpress-post-topics
+
+
+License: GPL2
 */
+/*  Copyright 2013-2020  David Dean
+
+    This program is free software; you can redistribute it and/or modify
+    it under the terms of the GNU General Public License, version 2, as 
+    published by the Free Software Foundation.
+
+    This program is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with this program; if not, write to the Free Software
+    Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
+
+	*/
+
+
 
 include dirname( __FILE__ ) . '/compatibility.php';
 include dirname( __FILE__ ) . '/template.php';
@@ -26,6 +46,7 @@ class BBP_PostTopics {
 	var $topic_ID = false;
 	var $xmlrpc_post = false;
 	
+
 	/**
 	 * Add the bbPress topic option to the Discussion meta box
 	 */
@@ -853,7 +874,23 @@ class BBP_PostTopics {
 		return delete_post_meta( $post->ID, 'bbppt_draft_settings' );
 		
 	}
-
+	
+	function bpt_add_metabox() {
+		
+		$topic_types = apply_filters( 'bbppt_eligible_post_types', array( 'post', 'page' ) ) ;
+	 
+		add_meta_box(
+			'bpt_metabox', // metabox ID
+			'Topics for Posts', // title
+			array ($this, 'display_topic_option') , // callback function
+			$topic_types, // post type or post types in array
+			'side', // position (normal, side, advanced)
+			'default' // priority (default, low, high, core)
+		);
+	 
+	}
+	
+		
 
 }
 
@@ -866,16 +903,22 @@ add_action( 'xmlrpc_call', 			array( &$bbp_post_topics, 'catch_xmlrpc_post' ) );
 add_action( 'before_delete_post',	array( &$bbp_post_topics, 'maybe_delete_topic' ) );
 add_filter( 'comments_template', 	array( &$bbp_post_topics, 'maybe_change_comments_template' ) );
 add_filter( 'get_comments_number', 	array( &$bbp_post_topics, 'maybe_change_comments_number' ), 10, 2 );
+//revised add_action for gutenburg added by rew
+add_action( 'admin_menu', array( &$bbp_post_topics, 'bpt_add_metabox' ) );
+
 
 register_activation_hook( __FILE__, 'bbppt_activate' );
+
+
+
 
 function bbppt_activate() {
 	
 	/** Update global settings to new format */
-	$ex_options = get_option( 'bbpress_discussion_defaults' );
-	$text_options = get_option( 'bbpress_discussion_text' );
+	$ex_options = get_option( 'bbpress_discussion_defaults',true );
+	$text_options = get_option( 'bbpress_discussion_text', true );
 	
-	if($ex_options['hide_topic'] == 'on') {
+	if(!empty ($ex_options['hide_topic']) && $ex_options['hide_topic'] == 'on') {
 		$ex_options['display']	= 'replies';
 	} else {
 		$ex_options['display']	= 'topic';
@@ -902,7 +945,18 @@ function bbppt_activate() {
 
 /****************************
  * Utility functions
+ 
+
  */
+ 
+ 
+ /**added function by rew for comments-bbpress.php  bbp_replies_pagination which was called using deprecated create_function on line 15 in comments-bbpress.php    - may not be needed anymore ?
+ */
+	function bbppt_replies_pagination () {
+		$args["base"] = add_query_arg( "paged", "%#%" ); 
+		return $args;
+	}
+
 
 /**
  * Check for a bbPress topic with a post_name matching the slug provided
@@ -1110,8 +1164,6 @@ function bbppt_process_existing_posts() {
 	return true;
 	
 }
-
-
 /**
  * Debugging function
  */
@@ -1125,9 +1177,9 @@ function bbppt_debug( $message ) {
 	}
 
 	if( defined('WP_DEBUG_DISPLAY') && false !== WP_DEBUG_DISPLAY) {
-		echo '<div class="log">bbPress Topics for Posts: ' . $message . "</div>\n";
+		$error =  '<div class="log">bbPress Topics for Posts: ' . $message . "</div>\n";
+		return $error ;
 	}
 	
 }
-
 ?>
