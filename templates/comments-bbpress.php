@@ -12,7 +12,8 @@
 			global $bbp, $bbp_post_topics;
 			
 			/** Fix pagination for replies */
-			add_filter( 'bbp_replies_pagination', 'bbppt_replies_pagination') ;
+			/** removed in version 1.8.3 as it caused paginatiin to disappear - function is I think no longer required. */
+			//add_filter( 'bbp_replies_pagination', 'bbppt_replies_pagination') ;
 			
 			if( is_object($bbp) && isset($bbp->shortcodes) ) {
 				/** bbPress 2.0.x */
