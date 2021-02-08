@@ -5,7 +5,7 @@ Plugin Name: bbPress Topics for Posts
 Plugin URI: http://www.generalthreat.com/projects/bbpress-post-topics
 Description: Give authors the option to replace the comments on a WordPress blog post with a topic from an integrated bbPress install
 Author: David Dean
-Version: 1.8.3
+Version: 1.8.4
 Revision Date: 12/12/2020
 Author URI: http://www.generalthreat.com/
 Text Domain: bbpress-post-topics
@@ -915,8 +915,8 @@ register_activation_hook( __FILE__, 'bbppt_activate' );
 function bbppt_activate() {
 	
 	/** Update global settings to new format */
-	$ex_options = get_option( 'bbpress_discussion_defaults',true );
-	$text_options = get_option( 'bbpress_discussion_text', true );
+	$ex_options = get_option( 'bbpress_discussion_defaults' );
+	$text_options = get_option( 'bbpress_discussion_text' );
 	
 	if(!empty ($ex_options['hide_topic']) && $ex_options['hide_topic'] == 'on') {
 		$ex_options['display']	= 'replies';

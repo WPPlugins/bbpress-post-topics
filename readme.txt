@@ -3,7 +3,7 @@ Contributors: ddean, casiepa, robin-w
 Tags: bbpress, topic, forum, comments, discussion
 Requires at least: 3.1
 Tested up to: 5.6
-Stable tag: 1.8.3
+Stable tag: 1.8.4
 
 Replace the comments on your WordPress blog posts with topics from an integrated bbPress install
 
@@ -34,8 +34,12 @@ See <a href="http://www.simplethemes.com/tutorials/help/disable-comments-in-word
 
 == Changelog ==
 
+= 1.8.4 = 
+*amended bbppt_activate get_options to correctly load on null value (new installation)
+
+
 = 1.8.3 = 
-*commented out filter in comment-bbpress.php line 15 as no longer needed and causing paginatiin to fail
+*commented out filter in comment-bbpress.php line 15 as no longer needed and causing pagination to fail
 
 
 = 1.8.2 = 
