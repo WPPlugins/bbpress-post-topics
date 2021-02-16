@@ -5,7 +5,7 @@ Plugin Name: bbPress Topics for Posts
 Plugin URI: http://www.generalthreat.com/projects/bbpress-post-topics
 Description: Give authors the option to replace the comments on a WordPress blog post with a topic from an integrated bbPress install
 Author: David Dean
-Version: 1.8.4
+Version: 1.8.5
 Revision Date: 12/12/2020
 Author URI: http://www.generalthreat.com/
 Text Domain: bbpress-post-topics
@@ -87,6 +87,7 @@ class BBP_PostTopics {
 		<label for="bbpress_topic_status" class="selectit"><input name="bbpress_topic[enabled]" type="checkbox" id="bbpress_topic_status" value="open" <?php checked($bbpress_topic_status); ?> /> <?php _e( 'Use a bbPress forum topic for comments on this post.', 'bbpress-post-topics' ); ?></label><br />
 		<div id="bbpress_topic_status_options" class="inside" style="display: <?php echo checked($bbpress_topic_status, true, false) ? 'block' : 'none' ?>;">
 			<h4>bbPress Topic Options</h4>
+			<?php //  TODO this field is disabled on topic creation if you have a default forum set - this is nit very clear, so improve wording maybe ?>
 			<label for="bbpress_topic_slug"><?php _e('Use an existing topic:', 'bbpress-post-topics' ) ?> </label> <input type="text" name="bbpress_topic[slug]" id="bbpress_topic_slug" placeholder="<?php _e( 'Topic ID or slug', 'bbpress-post-topics' ); ?>" value="<?php echo $bbpress_topic_slug ?>" <?php if( $bbpress_topic_options['forum_id'] ) echo ' disabled="true"'; ?> />
 			  - OR - <label for="bbpress_topic_forum"><?php _e('Create a new topic in forum:', 'bbpress-post-topics' ); ?></label>
 			<select name="bbpress_topic[forum_id]" id="bbpress_topic_forum">
@@ -198,8 +199,8 @@ class BBP_PostTopics {
 	/**
 	 * Process the user's bbPress topic selections when the post is saved
 	 */
-	function process_topic_option( $post_ID, $post ) {
-
+	function process_topic_option( $post_ID, $post, $update ) {
+					
 		/** Don't process on AJAX-based auto-drafts */
 		if ( defined( 'DOING_AUTOSAVE' ) && DOING_AUTOSAVE )
 			return;
@@ -213,6 +214,10 @@ class BBP_PostTopics {
 			return;
 		}
 		
+	    // don't run the echo if the function is called for saving revision.
+		if ( $post_object->post_type == 'revision' )
+        return;
+				
 		// TODO: combine existing topic and draft settings branches
 		
 		if( isset( $_POST['bbpress_topic'] ) ) {
@@ -220,7 +225,7 @@ class BBP_PostTopics {
 			 * Post was created through the full post editor form
  			 * Check the POST for settings
 			 */
-			
+			$option = $_POST['bbpress_topic'] ;
 			if( ! empty( $_POST['bbpress_topic']['enabled'] ) ) {
 				
 				$bbppt_options = $_POST['bbpress_topic'];
@@ -238,11 +243,11 @@ class BBP_PostTopics {
 				
 			}
 			
-		} else if( get_post_meta( $post_ID, 'bbpress_discussion_topic_id', true ) ) {
+		} elseif( get_post_meta( $post_ID, 'bbpress_discussion_topic_id', true ) ) {
+			
 			/**
 			 * If post has an existing topic, use its settings
 			 */
-			
 			$bbppt_options = $this->get_topic_options_for_post( $post_ID );
 			$create_topic = ( ! empty( $bbppt_options['enabled'] ) );
 			$use_defaults = ( ! empty( $bbppt_options['use_defaults'] ) );
@@ -250,11 +255,10 @@ class BBP_PostTopics {
 			bbppt_debug( 'Processing topic for existing post ' . $post_ID . ' with the following settings: ' . print_r( $bbppt_options, true ) );
 			bbppt_debug( 'Creating topic?: ' . $create_topic . '; using defaults?: ' . $use_defaults );
 			
-		} else if( $this->has_draft_settings( $post ) ) {
+		} elseif( $this->has_draft_settings( $post ) ) {
 			/**
 			 * If the post has draft settings saved, use draft settings
 			 */
-		
 			$bbppt_options = $this->get_draft_settings( $post );
 			$create_topic = ( ! empty( $bbppt_options['enabled'] ) );
 			$use_defaults = ( ! empty( $bbppt_options['use_defaults'] ) );
@@ -263,17 +267,20 @@ class BBP_PostTopics {
 			bbppt_debug( 'Creating topic?: ' . $create_topic . '; using defaults?: ' . $use_defaults );
 			
 		} else {
-			/**
-			 * Post was created through some other means (including XML-RPC) - use defaults
-			 */
-			
-			$bbppt_options = get_option( 'bbpress_discussion_defaults' );
-			$create_topic = ( ! empty( $bbppt_options['enabled'] ) );
-			$use_defaults = true;
-			$bbppt_options['use_defaults'] = $use_defaults;
-			
-			bbppt_debug( 'Processing a topic for unattended post ' . $post_ID . ' with the following settings: ' . print_r( $bbppt_options, true ) );
-			bbppt_debug( 'Creating topic?: ' . $create_topic . '; using defaults?: ' . $use_defaults );
+			//if it is an update then this has come from creating or editing post, so don't create a topic, as $_POST will do this on 2nd pass.			
+			if ($update != 1) {
+				/**
+				 * Post was created through some other means (including XML-RPC) - use defaults
+				 */
+				
+				$bbppt_options = get_option( 'bbpress_discussion_defaults' );
+				$create_topic = ( ! empty( $bbppt_options['enabled'] ) );
+				$use_defaults = true;
+				$bbppt_options['use_defaults'] = $use_defaults;
+				
+				bbppt_debug( 'Processing a topic for unattended post ' . $post_ID . ' with the following settings: ' . print_r( $bbppt_options, true ) );
+				bbppt_debug( 'Creating topic?: ' . $create_topic . '; using defaults?: ' . $use_defaults );
+			}
 			
 		}
 
@@ -282,6 +289,8 @@ class BBP_PostTopics {
 			$this->set_draft_settings( $bbppt_options, $post );
 			return;
 		}
+		
+		
 
 		/** Only process further when the post is published */
 		if( ! in_array( $post->post_status, apply_filters( 'bbppt_eligible_post_status', array( 'publish', 'private' ) ) ) )
@@ -290,6 +299,8 @@ class BBP_PostTopics {
 		/**
 		 * The user requested to use a bbPress topic for discussion
 		 */
+		 
+		
 		if( $create_topic ) {
 
 			if( ! function_exists('bbp_has_forums') ) {
@@ -299,7 +310,6 @@ class BBP_PostTopics {
 
 			$topic_slug		= isset( $bbppt_options['slug'] ) ? $bbppt_options['slug'] : '' ;
 			$topic_forum	= isset( $bbppt_options['forum_id'] ) ? (int)$bbppt_options['forum_id'] : 0 ;
-			
 			if( ! $use_defaults ) {
 				
 				$topic_display	= isset($bbppt_options['display']) ? $bbppt_options['display'] : 'topic' ;
@@ -352,9 +362,19 @@ class BBP_PostTopics {
 				}
 				do_action( 'bbppt_topic_assigned', $post_ID, $topic_ID );
 				
-			} else if($topic_forum != 0) {
+			} elseif($topic_forum != 0) {
 				/** if user has opted to create a new topic */
-
+				/*
+				With gutenberg, on updating the meta box is not refreshed unless I write some AJAX stuff which I don't know how to do
+				so if we create a post, and then remain in the post but change say content and click update, the topic ID is still blank in the editing screen...
+				so this sees the topic as blank, and creates a duplicate post in the relevant forum
+				to prevent this from happening, we check here if then topic is blank, but we have a topic ID stored in post meta, and if so prevent creating a duplicate topic !
+				*/
+				//check that this is not an update 
+				$check = get_post_meta( $post_ID, 'bbpress_discussion_topic_id', true ) ;
+				//so either topic hasn't changed, or topic is blank but ID in post meta
+				if (!empty ($check) && empty ($topic_slug)) return ;
+				
 				$topic_ID = $this->build_new_topic( $post, $topic_forum );
 				
 				if( ! $topic_ID ) {
@@ -896,15 +916,17 @@ class BBP_PostTopics {
 
 $bbp_post_topics = new BBP_PostTopics;
 
+//this first one 'Registers the default post meta boxes, and runs the `do_meta_boxes` actions.' not sure if still needed under gutenberg
 add_action( 'post_comment_status_meta_box-options', array( &$bbp_post_topics, 'display_topic_option' ) );
-add_action( 'save_post', 			array( &$bbp_post_topics, 'process_topic_option' ), 10, 2 );
+add_action( 'save_post', 			array( &$bbp_post_topics, 'process_topic_option' ), 10, 3 );
 add_action( 'admin_init', 			array( &$bbp_post_topics, 'add_discussion_page_settings' ) );
 add_action( 'xmlrpc_call', 			array( &$bbp_post_topics, 'catch_xmlrpc_post' ) );
 add_action( 'before_delete_post',	array( &$bbp_post_topics, 'maybe_delete_topic' ) );
 add_filter( 'comments_template', 	array( &$bbp_post_topics, 'maybe_change_comments_template' ) );
 add_filter( 'get_comments_number', 	array( &$bbp_post_topics, 'maybe_change_comments_number' ), 10, 2 );
 //revised add_action for gutenburg added by rew
-add_action( 'admin_menu', array( &$bbp_post_topics, 'bpt_add_metabox' ) );
+//add_action( 'admin_menu', array( &$bbp_post_topics, 'bpt_add_metabox' ) );
+add_action( 'add_meta_boxes', array( &$bbp_post_topics, 'bpt_add_metabox' ) );
 
 
 register_activation_hook( __FILE__, 'bbppt_activate' );
@@ -1182,5 +1204,16 @@ function bbppt_debug( $message ) {
 		return $error ;
 	}
 	
+}
+
+
+	
+// Link to settings page from plugins screen
+add_filter( 'plugin_action_links_' . plugin_basename(__FILE__), 'add_action_links' );
+function add_action_links ( $links ) {
+    $mylinks = array(
+        '<a href="' . admin_url( 'options-discussion.php' ) . '">Settings</a>',
+    );
+    return array_merge( $links, $mylinks );
 }
 ?>
