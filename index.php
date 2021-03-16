@@ -4,8 +4,8 @@
 Plugin Name: bbPress Topics for Posts
 Plugin URI: http://www.generalthreat.com/projects/bbpress-post-topics
 Description: Give authors the option to replace the comments on a WordPress blog post with a topic from an integrated bbPress install
-Author: David Dean
-Version: 1.8.7
+Author: David Dean/Robin Wilson
+Version: 1.8.8
 Revision Date: 12/12/2020
 Author URI: http://www.generalthreat.com/
 Text Domain: bbpress-post-topics
@@ -711,7 +711,7 @@ class BBP_PostTopics {
 		</p>
 		<label for=""><?php _e( 'Link text (when showing only a link to the topic):', 'bbpress-post-topics' ) ?></label>
 		<input type="text" name="bbpress_discussion_text[link-text]" class="regular-text" id="bbpress_discussion_text_link_text" value="<?php echo $link_text_value ?>" />
-		<small>(<?php _e( 'Use %s to include the post name', 'bbpress-post-topics' ) ?>)</small>
+		<small>(<?php _e( 'Use %s to include the post name, %rc to display reply count', 'bbpress-post-topics' ) ?>)</small>
 		<?php
 
 		do_action( 'bbppt_display_text_options_fields', 0 );
@@ -1212,5 +1212,20 @@ function add_action_links ( $links ) {
         '<a href="' . admin_url( 'options-discussion.php' ) . '">Settings</a>',
     );
     return array_merge( $links, $mylinks );
+}
+
+function show_link_text ($link_text=0) {
+	global $post, $bbp_post_topics;
+	$shortcodes = array(
+			'%s'	=> $post->post_title,
+			'%rc'		=> bbp_get_topic_reply_count( $bbp_post_topics->topic_ID )
+			
+		);
+		$shortcodes = apply_filters( 'bbppt_shortcodes_link_output', $shortcodes, $post);
+		
+		$link_text = str_replace( array_keys($shortcodes), array_values($shortcodes), $link_text );
+		$link_text = apply_filters( 'bbppt_topic_content', $link_text, $post->ID );
+return $link_text ;
+
 }
 ?>
