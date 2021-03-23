@@ -5,7 +5,7 @@ Plugin Name: bbPress Topics for Posts
 Plugin URI: http://www.generalthreat.com/projects/bbpress-post-topics
 Description: Give authors the option to replace the comments on a WordPress blog post with a topic from an integrated bbPress install
 Author: David Dean/Robin Wilson
-Version: 1.8.8
+Version: 1.8.9
 Revision Date: 12/12/2020
 Author URI: http://www.generalthreat.com/
 Text Domain: bbpress-post-topics
@@ -55,7 +55,14 @@ class BBP_PostTopics {
 		/** Store the post being edited and restore it after looping over forums */
 		global $post;
 		$the_post = $post;
-
+		
+		$post_type_options = get_option( 'bbpress_discussion_defaults' );
+		$post_types = array () ;
+		if (! empty( $post_type_options['post_type_post'] ) ) array_push ($post_types, 'post') ;
+		if (! empty( $post_type_options['post_type_page'] ) ) array_push ($post_types, 'page') ;
+		if( !in_array( $post->post_type, apply_filters( 'bbppt_eligible_post_types', $post_types  ) )) {
+		return;
+		}
 		if( ! function_exists( 'bbp_has_forums' ) ) {
 			?><br /><p><?php _e( 'bbPress Topics for Posts has been enabled, but cannot detect your bbPress setup.', 'bbpress-post-topics' ); ?></p><?php
 			return;
@@ -87,7 +94,7 @@ class BBP_PostTopics {
 		<label for="bbpress_topic_status" class="selectit"><input name="bbpress_topic[enabled]" type="checkbox" id="bbpress_topic_status" value="open" <?php checked($bbpress_topic_status); ?> /> <?php _e( 'Use a bbPress forum topic for comments on this post.', 'bbpress-post-topics' ); ?></label><br />
 		<div id="bbpress_topic_status_options" class="inside" style="display: <?php echo checked($bbpress_topic_status, true, false) ? 'block' : 'none' ?>;">
 			<h4>bbPress Topic Options</h4>
-			<?php //  TODO this field is disabled on topic creation if you have a default forum set - this is nit very clear, so improve wording maybe ?>
+			<?php //  TODO this field is disabled on topic creation if you have a default forum set - this is not very clear, so improve wording maybe ?>
 			<label for="bbpress_topic_slug"><?php _e('Use an existing topic:', 'bbpress-post-topics' ) ?> </label> <input type="text" name="bbpress_topic[slug]" id="bbpress_topic_slug" placeholder="<?php _e( 'Topic ID or slug', 'bbpress-post-topics' ); ?>" value="<?php echo $bbpress_topic_slug ?>" <?php if( $bbpress_topic_options['forum_id'] ) echo ' disabled="true"'; ?> />
 			  - OR - <label for="bbpress_topic_forum"><?php _e('Create a new topic in forum:', 'bbpress-post-topics' ); ?></label>
 			<select name="bbpress_topic[forum_id]" id="bbpress_topic_forum">
@@ -210,9 +217,14 @@ class BBP_PostTopics {
 			return;
 
 		/** Only process for post types we specify */
-		if( !in_array( $post->post_type, apply_filters( 'bbppt_eligible_post_types', array( 'post', 'page' ) ) ) ) {
+		$post_type_options = get_option( 'bbpress_discussion_defaults' );
+		$post_types = array () ;
+		if (! empty( $post_type_options['post_type_post'] ) ) array_push ($post_types, 'post') ;
+		if (! empty( $post_type_options['post_type_page'] ) ) array_push ($post_types, 'page') ;
+		if( !in_array( $post->post_type, apply_filters( 'bbppt_eligible_post_types', $post_types  ) )) {
 			return;
 		}
+		
 		
 	    // TODO: combine existing topic and draft settings branches
 		
@@ -592,6 +604,8 @@ class BBP_PostTopics {
 
 		$ex_options = array(
 			'enabled'        => false,
+			'post_type_post' => true,
+			'post_type_page' => true,
 			'forum_id'       => false,
 			'copy_tags'      => false,
 			'copy_comments'  => false,
@@ -612,10 +626,21 @@ class BBP_PostTopics {
 		$forum_select_string .= '</select>';
 		?>
 		<input type="checkbox" name="bbpress_discussion_defaults[enabled]" id="bbpress_discussion_defaults_enabled" <?php checked($ex_options['enabled'],'on') ?>>
-		<label for="bbpress_discussion_defaults_enabled"><?php printf(__('Create a new bbPress topic in %s %s for new posts','bbpress-post-topics'), '</label>', $forum_select_string); ?> 
-
-		<?php if( isset($ex_options['enabled'] ) && $ex_options['enabled'] == 'on') : ?>
-		&mdash; <a class="button" id="create_topics" href="#" title="<?php _e('Create topics and apply these settings to all existing posts','bbpress-post-topics') ?>"><?php _e('Apply settings to existing posts', 'bbpress-post-topics'); ?></a>
+		<label for="bbpress_discussion_defaults_enabled"><?php printf(__('Create a new bbPress topic in %s %s','bbpress-post-topics'), '</label>', $forum_select_string); ?> 
+			<br />
+		
+		
+		
+		<input type="checkbox" name="bbpress_discussion_defaults[post_type_post]" id="bbpress_discussion_defaults_post_type_post" <?php checked($ex_options['post_type_post'],'on') ?>>
+		<label for="bbpress_discussion_defaults_post_type_post"><?php printf(__('Do this for new Posts','bbpress-post-topics'), '</label>', $forum_select_string); ?> 
+			<br />
+		<input type="checkbox" name="bbpress_discussion_defaults[post_type_page]" id="bbpress_discussion_defaults_post_type_page" <?php checked($ex_options['post_type_page'],'on') ?>>
+		<label for="bbpress_discussion_defaults_post_type_post"><?php printf(__('Do this for new Pages','bbpress-post-topics'), '</label>', $forum_select_string); ?> 
+			<br />
+			
+			<?php if( isset($ex_options['enabled'] ) && $ex_options['enabled'] == 'on') : ?>
+		<a class="button" id="create_topics" href="#" title="<?php _e('Create topics and apply these settings to all existing posts','bbpress-post-topics') ?>"><?php _e('Apply settings to existing posts', 'bbpress-post-topics'); ?></a>
+		<label for="bbpress_discussion_defaults_create_topics"><?php _e('This only applies to Posts <b>not</b> Pages','bbpress-post-topics'); ?></label><br />
 		<?php endif; ?>
 		<br />
 
@@ -893,7 +918,13 @@ class BBP_PostTopics {
 	
 	function bpt_add_metabox() {
 		
-		$topic_types = apply_filters( 'bbppt_eligible_post_types', array( 'post', 'page' ) ) ;
+		/** Only process for post types we specify */
+		$post_type_options = get_option( 'bbpress_discussion_defaults' );
+		$post_types = array () ;
+		if (! empty( $post_type_options['post_type_post'] ) ) array_push ($post_types, 'post') ;
+		if (! empty( $post_type_options['post_type_page'] ) ) array_push ($post_types, 'page') ;
+				
+		$topic_types = apply_filters( 'bbppt_eligible_post_types', $post_types ) ;
 	 
 		add_meta_box(
 			'bpt_metabox', // metabox ID
