@@ -5,15 +5,15 @@ Plugin Name: bbPress Topics for Posts
 Plugin URI: http://www.generalthreat.com/projects/bbpress-post-topics
 Description: Give authors the option to replace the comments on a WordPress blog post with a topic from an integrated bbPress install
 Author: David Dean/Robin Wilson
-Version: 1.8.9
-Revision Date: 12/12/2020
+Version: 1.9.0
+Revision Date: 24/03/2021
 Author URI: http://www.generalthreat.com/
 Text Domain: bbpress-post-topics
 
 
 License: GPL2
 */
-/*  Copyright 2013-2020  David Dean
+/*  Copyright 2013-2021 David Dean
 
     This program is free software; you can redistribute it and/or modify
     it under the terms of the GNU General Public License, version 2, as 
@@ -57,9 +57,7 @@ class BBP_PostTopics {
 		$the_post = $post;
 		
 		$post_type_options = get_option( 'bbpress_discussion_defaults' );
-		$post_types = array () ;
-		if (! empty( $post_type_options['post_type_post'] ) ) array_push ($post_types, 'post') ;
-		if (! empty( $post_type_options['post_type_page'] ) ) array_push ($post_types, 'page') ;
+		$post_types = check_post_types() ;
 		if( !in_array( $post->post_type, apply_filters( 'bbppt_eligible_post_types', $post_types  ) )) {
 		return;
 		}
@@ -218,9 +216,7 @@ class BBP_PostTopics {
 
 		/** Only process for post types we specify */
 		$post_type_options = get_option( 'bbpress_discussion_defaults' );
-		$post_types = array () ;
-		if (! empty( $post_type_options['post_type_post'] ) ) array_push ($post_types, 'post') ;
-		if (! empty( $post_type_options['post_type_page'] ) ) array_push ($post_types, 'page') ;
+		$post_types = check_post_types() ;
 		if( !in_array( $post->post_type, apply_filters( 'bbppt_eligible_post_types', $post_types  ) )) {
 			return;
 		}
@@ -591,7 +587,10 @@ class BBP_PostTopics {
 	 */
 	function general_discussion_settings() {
 		
-		?><div id="bbppt-discussion-settings"><?php
+		?>
+		
+		
+		<div id="bbppt-discussion-settings"><?php
 		
 		if( ! function_exists( 'bbp_has_forums' ) ) {
 			?>
@@ -604,8 +603,8 @@ class BBP_PostTopics {
 
 		$ex_options = array(
 			'enabled'        => false,
-			'post_type_post' => true,
-			'post_type_page' => true,
+			'post_type_post' => false,
+			'post_type_page' => false,
 			'forum_id'       => false,
 			'copy_tags'      => false,
 			'copy_comments'  => false,
@@ -624,7 +623,16 @@ class BBP_PostTopics {
 		$forum_select_string .= '<option value="0">' . __('Select a Forum','bbpress-post-topics') . '</option>';
 		$forum_select_string .= bbp_get_dropdown( $forum_dropdown_options ); 
 		$forum_select_string .= '</select>';
+		//get post types
+		if (empty ($ex_options['post_type_default_run'] )) {
+		//set the default to both
+		$ex_options['post_type_post']  = 'on' ;
+		$ex_options['post_type_page']  = 'on' ;
+		}
 		?>
+		
+		<input type="hidden" name="bbpress_discussion_defaults[post_type_default_run]" id="bbpress_discussion_default_run" value="on" ?>
+		
 		<input type="checkbox" name="bbpress_discussion_defaults[enabled]" id="bbpress_discussion_defaults_enabled" <?php checked($ex_options['enabled'],'on') ?>>
 		<label for="bbpress_discussion_defaults_enabled"><?php printf(__('Create a new bbPress topic in %s %s','bbpress-post-topics'), '</label>', $forum_select_string); ?> 
 			<br />
@@ -635,12 +643,17 @@ class BBP_PostTopics {
 		<label for="bbpress_discussion_defaults_post_type_post"><?php printf(__('Do this for new Posts','bbpress-post-topics'), '</label>', $forum_select_string); ?> 
 			<br />
 		<input type="checkbox" name="bbpress_discussion_defaults[post_type_page]" id="bbpress_discussion_defaults_post_type_page" <?php checked($ex_options['post_type_page'],'on') ?>>
-		<label for="bbpress_discussion_defaults_post_type_post"><?php printf(__('Do this for new Pages','bbpress-post-topics'), '</label>', $forum_select_string); ?> 
+		<label for="bbpress_discussion_defaults_post_type_page"><?php printf(__('Do this for new Pages','bbpress-post-topics'), '</label>', $forum_select_string); ?> 
 			<br />
 			
-			<?php if( isset($ex_options['enabled'] ) && $ex_options['enabled'] == 'on') : ?>
-		<a class="button" id="create_topics" href="#" title="<?php _e('Create topics and apply these settings to all existing posts','bbpress-post-topics') ?>"><?php _e('Apply settings to existing posts', 'bbpress-post-topics'); ?></a>
-		<label for="bbpress_discussion_defaults_create_topics"><?php _e('This only applies to Posts <b>not</b> Pages','bbpress-post-topics'); ?></label><br />
+			<?php if( isset($ex_options['enabled'] ) && $ex_options['enabled'] == 'on') : 
+			$apply = __('Apply settings to existing ', 'bbpress-post-topics') ;
+			if ($ex_options['post_type_post']== 'on') $apply.='Posts' ;
+			if ($ex_options['post_type_post']== 'on' && $ex_options['post_type_page']== 'on') $apply.=' and ' ;
+			if ($ex_options['post_type_page']== 'on') $apply.='Pages' ;
+			?>
+		<a class="button" id="create_topics" href="#" title="<?php _e('Create topics and apply these settings to all existing posts','bbpress-post-topics') ?>"><?php echo $apply ; ?></a>
+		<label id="create_topics_label" for="bbpress_discussion_defaults_create_topics"></label><br />
 		<?php endif; ?>
 		<br />
 
@@ -920,10 +933,7 @@ class BBP_PostTopics {
 		
 		/** Only process for post types we specify */
 		$post_type_options = get_option( 'bbpress_discussion_defaults' );
-		$post_types = array () ;
-		if (! empty( $post_type_options['post_type_post'] ) ) array_push ($post_types, 'post') ;
-		if (! empty( $post_type_options['post_type_page'] ) ) array_push ($post_types, 'page') ;
-				
+		$post_types = check_post_types() ;
 		$topic_types = apply_filters( 'bbppt_eligible_post_types', $post_types ) ;
 	 
 		add_meta_box(
@@ -1186,6 +1196,7 @@ function bbppt_import_comments( $post_id, $topic_id ) {
 function bbppt_process_existing_posts() {
 	
 	global $bbp_post_topics;
+	$post_types = check_post_types() ;
 	
 	// Force use of defaults
 	$bbp_post_topics->xmlrpc_post = true;
@@ -1197,7 +1208,7 @@ function bbppt_process_existing_posts() {
 			array(
 				'numberposts'	=> 1000,
 				'offset'		=> $offset,
-				'post_type'		=> apply_filters( 'bbppt_eligible_post_types', array( 'post' ) )
+				'post_type'		=> apply_filters( 'bbppt_eligible_post_types', $post_types )
 			)
 		);
 		
@@ -1240,7 +1251,7 @@ function bbppt_debug( $message ) {
 add_filter( 'plugin_action_links_' . plugin_basename(__FILE__), 'add_action_links' );
 function add_action_links ( $links ) {
     $mylinks = array(
-        '<a href="' . admin_url( 'options-discussion.php' ) . '">Settings</a>',
+        '<a href="' . admin_url( 'options-discussion.php#disallowed_keys' ) . '">Settings</a>',
     );
     return array_merge( $links, $mylinks );
 }
@@ -1258,5 +1269,21 @@ function show_link_text ($link_text=0) {
 		$link_text = apply_filters( 'bbppt_topic_content', $link_text, $post->ID );
 return $link_text ;
 
+}
+
+function check_post_types () {
+	$post_type_options = get_option( 'bbpress_discussion_defaults' );
+	if (empty ($post_type_options['post_type_default_run'] )) {
+		//set the default to both
+		$post_type_options['post_type_post']  = 'on' ;
+		$post_type_options['post_type_page']  = 'on' ;
+		$post_type_options['post_type_default_run'] = 'on' ;
+		update_option ('bbpress_discussion_defaults' , $post_type_options ) ;
+	}
+	$post_types = array () ;	
+		
+		if (! empty( $post_type_options['post_type_post'] ) ) array_push ($post_types, 'post') ;
+		if (! empty( $post_type_options['post_type_page'] ) ) array_push ($post_types, 'page') ;
+return $post_types ;
 }
 ?>
