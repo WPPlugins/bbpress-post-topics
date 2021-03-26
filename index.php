@@ -5,8 +5,8 @@ Plugin Name: bbPress Topics for Posts
 Plugin URI: http://www.generalthreat.com/projects/bbpress-post-topics
 Description: Give authors the option to replace the comments on a WordPress blog post with a topic from an integrated bbPress install
 Author: David Dean/Robin Wilson
-Version: 1.9.0
-Revision Date: 24/03/2021
+Version: 1.9.1
+Revision Date: 26/03/2021
 Author URI: http://www.generalthreat.com/
 Text Domain: bbpress-post-topics
 
@@ -205,7 +205,8 @@ class BBP_PostTopics {
 	 * Process the user's bbPress topic selections when the post is saved
 	 */
 	function process_topic_option( $post_ID, $post, $update ) {
-					
+		//caled from 'save_post' action which send three variables $update = 1 means it is an update
+		
 		/** Don't process on AJAX-based auto-drafts */
 		if ( defined( 'DOING_AUTOSAVE' ) && DOING_AUTOSAVE )
 			return;
@@ -270,9 +271,10 @@ class BBP_PostTopics {
 			bbppt_debug( 'Processing a topic for draft post ' . $post_ID . ' with the following settings: ' . print_r( $bbppt_options, true ) );
 			bbppt_debug( 'Creating topic?: ' . $create_topic . '; using defaults?: ' . $use_defaults );
 			
-		} else {
-			//if it is an update then this has come from creating or editing post, so don't create a topic, as $_POST will do this on 2nd pass.			
-			if ($update != 1) {
+		} elseif ($update != 1) {
+			//if it is an update then this has come from creating or editing post, so don't create a topic, as $_POST will do this on 2nd pass.
+			//otherwise it can be from bulk process function on line 1198 (dashboard>settings>discussion>applay settings to existing post) 
+			
 				/**
 				 * Post was created through some other means (including XML-RPC) - use defaults
 				 */
@@ -284,8 +286,9 @@ class BBP_PostTopics {
 				
 				bbppt_debug( 'Processing a topic for unattended post ' . $post_ID . ' with the following settings: ' . print_r( $bbppt_options, true ) );
 				bbppt_debug( 'Creating topic?: ' . $create_topic . '; using defaults?: ' . $use_defaults );
-			}
-			
+		} else {
+			// this should not occur, so just return
+			return ;
 		}
 
 		/** If post is saved as a draft, store selected settings for publication later */
@@ -372,7 +375,7 @@ class BBP_PostTopics {
 				With gutenberg, on updating the meta box is not refreshed unless I write some AJAX stuff which I don't know how to do
 				so if we create a post, and then remain in the post but change say content and click update, the topic ID is still blank in the editing screen...
 				so this sees the topic as blank, and creates a duplicate post in the relevant forum
-				to prevent this from happening, we check here if then topic is blank, but we have a topic ID stored in post meta, and if so prevent creating a duplicate topic !
+				to prevent this from happening, we check here if the topic is blank, but we have a topic ID stored in post meta, and if so prevent creating a duplicate topic !
 				*/
 				//check that this is not an update 
 				$check = get_post_meta( $post_ID, 'bbpress_discussion_topic_id', true ) ;
@@ -947,9 +950,8 @@ class BBP_PostTopics {
 	 
 	}
 	
-		
 
-}
+} //end of class
 
 $bbp_post_topics = new BBP_PostTopics;
 
@@ -1202,6 +1204,7 @@ function bbppt_process_existing_posts() {
 	$bbp_post_topics->xmlrpc_post = true;
 	
 	$offset = 0;
+	//process 1000 at a time !
 	
 	do {
 		$posts = get_posts(
@@ -1212,10 +1215,13 @@ function bbppt_process_existing_posts() {
 			)
 		);
 		
+		
+		
 		if( $posts ) {
+			
 			foreach($posts as $post) {
-				$update = 1 ;
-				$bbp_post_topics->process_topic_option( $post->ID, $post, $update );
+				$update = 0 ;
+				$bbp_post_topics->process_topic_option2( $post->ID, $post, $update );
 			}
 			$offset += 1000;
 			
@@ -1286,4 +1292,8 @@ function check_post_types () {
 		if (! empty( $post_type_options['post_type_page'] ) ) array_push ($post_types, 'page') ;
 return $post_types ;
 }
+
+
+
+
 ?>
