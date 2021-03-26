@@ -25,5 +25,5 @@ jQuery(function() {
 
 function disableCreateTopicsButton() {
 	jQuery('#create_topics').addClass('disabled').attr('title',bbPPTStrings.disabledTitle);
-	jQuery('#create_topics_label').html('- Save settings to re-enable this button');
+	jQuery('#create_topics_label').html(bbPPTStrings.disabledTitle);
 }
