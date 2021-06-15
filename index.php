@@ -5,7 +5,7 @@ Plugin Name: bbPress Topics for Posts
 Plugin URI: http://www.generalthreat.com/projects/bbpress-post-topics
 Description: Give authors the option to replace the comments on a WordPress blog post with a topic from an integrated bbPress install
 Author: David Dean/Robin Wilson
-Version: 1.9.2
+Version: 1.9.3
 Revision Date: 26/03/2021
 Author URI: http://www.generalthreat.com/
 Text Domain: bbpress-post-topics
@@ -74,11 +74,13 @@ class BBP_PostTopics {
 		
 		if($bbpress_topic_slug) {
 			$bbpress_topic = bbp_get_topic( $bbpress_topic_slug);
-			$bbpress_topic_slug = $bbpress_topic->post_name;
+			$bbpress_topic_slug = apply_filters ('bbtp_slug' , $bbpress_topic->post_name,  $bbpress_topic_slug, $bbpress_topic, ) ;
 			
 			/** If a topic already exists, don't select default forum */
 			$bbpress_topic_options['forum_id'] = 0;
 		}
+		
+		
 		
 		$forums = bbp_has_forums();
 		
@@ -92,7 +94,7 @@ class BBP_PostTopics {
 		<label for="bbpress_topic_status" class="selectit"><input name="bbpress_topic[enabled]" type="checkbox" id="bbpress_topic_status" value="open" <?php checked($bbpress_topic_status); ?> /> <?php _e( 'Use a bbPress forum topic for comments on this post.', 'bbpress-post-topics' ); ?></label><br />
 		<div id="bbpress_topic_status_options" class="inside" style="display: <?php echo checked($bbpress_topic_status, true, false) ? 'block' : 'none' ?>;">
 			<h4>bbPress Topic Options</h4>
-			<?php //  TODO this field is disabled on topic creation if you have a default forum set - this is not very clear, so improve wording maybe ?>
+			<?php //  TO DO this field is disabled on topic creation if you have a default forum set - this is not very clear, so improve wording maybe ?>
 			<label for="bbpress_topic_slug"><?php _e('Use an existing topic:', 'bbpress-post-topics' ) ?> </label> <input type="text" name="bbpress_topic[slug]" id="bbpress_topic_slug" placeholder="<?php _e( 'Topic ID or slug', 'bbpress-post-topics' ); ?>" value="<?php echo $bbpress_topic_slug ?>" <?php if( $bbpress_topic_options['forum_id'] ) echo ' disabled="true"'; ?> />
 			  - OR - <label for="bbpress_topic_forum"><?php _e('Create a new topic in forum:', 'bbpress-post-topics' ); ?></label>
 			<select name="bbpress_topic[forum_id]" id="bbpress_topic_forum">
@@ -160,7 +162,7 @@ class BBP_PostTopics {
 
 			/** hide topic options when not checked */
 			jQuery('#bbpress_topic_status').change(function() {
-				if(jQuery(this).attr('checked')) {
+				if(jQuery(this).prop('checked')) {
 					jQuery('#bbpress_topic_status_options').show();
 				} else {
 					jQuery('#bbpress_topic_status_options').hide();
@@ -169,7 +171,7 @@ class BBP_PostTopics {
 
 			/** hide display options when defaults are selected */
 			jQuery('#bbpress_topic_use_defaults').change(function() {
-				if(jQuery(this).attr('checked')) {
+				if(jQuery(this).prop('checked')) {
 					jQuery('#bbpress_topic_display_options').hide();
 				} else {
 					jQuery('#bbpress_topic_display_options').show();
@@ -1030,9 +1032,7 @@ function bbppt_get_topic_by_slug( $slug ) {
 	global $wpdb;
 	
 	$topic = $wpdb->get_row( $wpdb->prepare('SELECT ID, post_name, post_parent FROM ' . $wpdb->posts .  ' WHERE post_name = %s AND post_type = %s', $slug, bbp_get_topic_post_type()) );
-	
-	if(is_null($topic))	return $topic;
-	return $topic;
+	return apply_filters ('bbppt_get_topic_by_slug' , $topic, $slug) ;
 }
 
 /**
