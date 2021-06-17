@@ -3,7 +3,7 @@ Contributors: ddean, casiepa, robin-w
 Tags: bbpress, topic, forum, comments, discussion
 Requires at least: 3.1
 Tested up to: 5.7
-Stable tag: 1.9.3
+Stable tag: 1.9.4
 
 Replace the comments on your WordPress blog posts with topics from an integrated bbPress install
 
@@ -33,6 +33,10 @@ See <a href="http://www.simplethemes.com/tutorials/help/disable-comments-in-word
 1. Comment bubble replaced with the number of forum posts
 
 == Changelog ==
+
+= 1.9.4 = 
+*corrections to apply filters on line 77 to take out syntax error
+
 
 = 1.9.3 = 
 *Amend if(jQuery(this).attr(‘checked’)) {  to if(jQuery(this).prop(‘checked’)) {  to resolve jquery issue
