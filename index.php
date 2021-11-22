@@ -2,12 +2,12 @@
 
 /*
 Plugin Name: bbPress Topics for Posts
-Plugin URI: http://www.generalthreat.com/projects/bbpress-post-topics
-Description: Give authors the option to replace the comments on a WordPress blog post with a topic from an integrated bbPress install
+Plugin URI: http://www.rewweb.co.uk/bbp-topics-for-posts/
+Description: Give authors the option to replace the comments on a WordPress blog post or custom post type with a topic from an integrated bbPress install
 Author: David Dean/Robin Wilson
-Version: 1.9.5
-Revision Date: 02/07/2021
-Author URI: http://www.generalthreat.com/
+Version: 2.1.5
+Revision Date: 22/11/2021
+Author URI: http://www.rewweb.co.uk/
 Text Domain: bbpress-post-topics
 
 
@@ -29,13 +29,17 @@ License: GPL2
     Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 
 	*/
-
+	
+//global $bbppt_settings ;
+//$bbppt_settings = get_option ('bbppt_settings') ;
 
 
 include dirname( __FILE__ ) . '/compatibility.php';
 include dirname( __FILE__ ) . '/template.php';
 include dirname( __FILE__ ) . '/ajax.php';
 include dirname( __FILE__ ) . '/cache.php';
+//include dirname( __FILE__ ) . '/inc/settings.php';
+include dirname( __FILE__ ) . '/inc/custom-post-type.php';
 
 /** load localization files if present */
 if( file_exists( dirname( __FILE__ ) . '/' . dirname(plugin_basename(__FILE__)) . '-' . get_locale() . '.mo' ) ) {
@@ -57,9 +61,7 @@ class BBP_PostTopics {
 		global $post;
 		$the_post = $post;
 		
-		$post_type_options = get_option( 'bbpress_discussion_defaults' );
-		$post_types = check_post_types() ;
-		if( !in_array( $post->post_type, apply_filters( 'bbppt_eligible_post_types', $post_types  ) )) {
+		if( !in_array( $post->post_type, apply_filters( 'bbppt_eligible_post_types', check_post_types()  ) )) {
 		return;
 		}
 		if( ! function_exists( 'bbp_has_forums' ) ) {
@@ -101,10 +103,10 @@ class BBP_PostTopics {
 			<select name="bbpress_topic[forum_id]" id="bbpress_topic_forum">
 				<option value="0" selected><?php _e('Select a Forum', 'bbpress-post-topics' ); ?></option>
 				<?php
-				$forum_dropdown_options = array(
+				$forum_dropdown_options = apply_filters( 'bbppt_forum_dropdown_options', array(
 					'selected'		=> $bbpress_topic_options['forum_id'],
 					'options_only'	=> true
-				);
+				));
 				bbp_dropdown( $forum_dropdown_options );
 				?>
 			</select><br />
@@ -219,9 +221,7 @@ class BBP_PostTopics {
 			return;
 
 		/** Only process for post types we specify */
-		$post_type_options = get_option( 'bbpress_discussion_defaults' );
-		$post_types = check_post_types() ;
-		if( !in_array( $post->post_type, apply_filters( 'bbppt_eligible_post_types', $post_types  ) )) {
+		if( !in_array( $post->post_type, apply_filters( 'bbppt_eligible_post_types', check_post_types() ) )) {
 			return;
 		}
 		
@@ -371,6 +371,8 @@ class BBP_PostTopics {
 					
 				}
 				do_action( 'bbppt_topic_assigned', $post_ID, $topic_ID );
+				$topic_forum = get_post_meta( $topic_ID, '_bbp_forum_id', true);
+				$this->build_topic( $post, $topic_forum, $topic_ID );
 				
 			} elseif($topic_forum != 0) {
 				/** if user has opted to create a new topic */
@@ -385,7 +387,7 @@ class BBP_PostTopics {
 				//so either topic hasn't changed, or topic is blank but ID in post meta
 				if (!empty ($check) && empty ($topic_slug)) return ;
 				
-				$topic_ID = $this->build_new_topic( $post, $topic_forum );
+				$topic_ID = $this->build_topic( $post, $topic_forum, false );
 				
 				if( ! $topic_ID ) {
 					// return an error of some kind
@@ -433,13 +435,13 @@ class BBP_PostTopics {
 		do_action( 'bbppt_topic_associated', $post_ID, $topic_ID );
 		
 	}
-	
+		
 	/**
 	 * Create the new topic when selected, including shortcode substitution
 	 * @param WP_Post $post post object to associate with new topic
 	 * @param int $topic_forum ID of forum to hold new topic
 	 */
-	function build_new_topic( $post, $topic_forum ) {
+	function build_topic( $post, $topic_forum, $topic_ID ) {
 
 		$strings = get_option( 'bbpress_discussion_text' );
 		$author_info = get_userdata( $post->post_author );
@@ -453,7 +455,7 @@ class BBP_PostTopics {
 			$topic_content = "%excerpt<br />" . sprintf( __('[See the full post at: <a href="%s">%s</a>]','bbpress-post-topics'), '%url', '%url' );
 			
 		}
-
+		
 		$shortcodes = array(
 			'%title'	=> $post->post_title,
 			'%url'		=> get_permalink( $post->ID ),
@@ -477,13 +479,22 @@ class BBP_PostTopics {
 		
 		$new_topic_meta = array(
 			'forum_id'			=> (int)$topic_forum,
-			'last_active_time'	=> $post->post_date
+			'last_active_time'	=> $post->post_date,
+			'bbppt_linked_post' => $post->ID
 		);
 		
-		$new_topic = bbp_insert_topic( $new_topic_data, $new_topic_meta );
-		return $new_topic;
+		if (is_int($topic_ID)) {
+			$new_topic_data['ID'] = $topic_ID;
+			wp_update_post( $new_topic_data );
+		}
+		else {
+			$new_topic = bbp_insert_topic( $new_topic_data, $new_topic_meta );
+			return $new_topic;
+		}
+		
 	}
 	
+ 	
 	/**
 	 * Display the bbPress topic plugin template instead of the WordPress comments template
 	 */
@@ -507,6 +518,7 @@ class BBP_PostTopics {
 					break;
 				case 'xreplies':
 					add_filter( 'bbp_has_replies_query', 'bbppt_limit_replies_in_thread' );
+					add_filter( 'bbp_get_replies_per_page', 'bbppt_limit_replies_in_thread' );
 				case 'replies':
 					add_filter( 'bbp_has_replies_query', 'bbppt_remove_topic_from_thread' );
 			 		return bbppt_locate_template( 'comments-bbpress.php' );
@@ -607,7 +619,7 @@ class BBP_PostTopics {
 		
 		wp_enqueue_script('bbppt-admin-script');
 
-		$ex_options = array(
+		$ex_options = apply_filters( 'bbppt_ex_options', array(
 			'enabled'        => false,
 			'post_type_post' => false,
 			'post_type_page' => false,
@@ -616,7 +628,7 @@ class BBP_PostTopics {
 			'copy_comments'  => false,
 			'display'        => false,
 			'display-extras' => false
-		);
+		));
 		
 		$ex_options = wp_parse_args( get_option( 'bbpress_discussion_defaults' ), $ex_options );
 		
@@ -631,9 +643,10 @@ class BBP_PostTopics {
 		$forum_select_string .= '</select>';
 		//get post types
 		if (empty ($ex_options['post_type_default_run'] )) {
-		//set the default to both
+		//set the default to all
 		$ex_options['post_type_post']  = 'on' ;
 		$ex_options['post_type_page']  = 'on' ;
+		$ex_options = apply_filters ('bbppt_ex_options_default', $ex_options ) ;
 		}
 		?>
 		
@@ -651,12 +664,14 @@ class BBP_PostTopics {
 		<input type="checkbox" name="bbpress_discussion_defaults[post_type_page]" id="bbpress_discussion_defaults_post_type_page" <?php checked($ex_options['post_type_page'],'on') ?>>
 		<label for="bbpress_discussion_defaults_post_type_page"><?php printf(__('Do this for new Pages','bbpress-post-topics'), '</label>', $forum_select_string); ?> 
 			<br />
-			
+		<?php do_action('bbppt_discussion_defaults', $ex_options ,$forum_select_string) ; ?>
 			<?php if( isset($ex_options['enabled'] ) && $ex_options['enabled'] == 'on') : 
 			$apply = __('Apply settings to existing ', 'bbpress-post-topics') ;
 			if ($ex_options['post_type_post']== 'on') $apply.='Posts' ;
 			if ($ex_options['post_type_post']== 'on' && $ex_options['post_type_page']== 'on') $apply.=' and ' ;
 			if ($ex_options['post_type_page']== 'on') $apply.='Pages' ;
+			$apply = apply_filters ('bbppt_discussion_apply' , $apply, $ex_options) ;
+			
 			?>
 		<a class="button" id="create_topics" href="#" title="<?php _e('Create topics and apply these settings to all existing posts','bbpress-post-topics') ?>"><?php echo $apply ; ?></a>
 		<label id="create_topics_label" for="bbpress_discussion_defaults_create_topics"></label><br />
@@ -938,10 +953,8 @@ class BBP_PostTopics {
 	function bpt_add_metabox() {
 		
 		/** Only process for post types we specify */
-		$post_type_options = get_option( 'bbpress_discussion_defaults' );
-		$post_types = check_post_types() ;
-		$topic_types = apply_filters( 'bbppt_eligible_post_types', $post_types ) ;
-	 
+		$topic_types = apply_filters( 'bbppt_eligible_post_types', check_post_types() ) ;
+				
 		add_meta_box(
 			'bpt_metabox', // metabox ID
 			'Topics for Posts', // title
@@ -972,8 +985,6 @@ add_action( 'add_meta_boxes', array( &$bbp_post_topics, 'bpt_add_metabox' ) );
 
 
 register_activation_hook( __FILE__, 'bbppt_activate' );
-
-
 
 
 function bbppt_activate() {
@@ -1059,7 +1070,7 @@ function bbppt_post_discussion_get_the_content( $content, $cut = 0 ) {
  */
 function bbppt_remove_topic_from_thread( $bbp_args ) {
 	$bbp_args['post_type'] = bbp_get_reply_post_type();
-	return $bbp_args;
+	return apply_filters ('bbppt_remove_topic_from_thread',$bbp_args);
 }
 
 /**
@@ -1068,24 +1079,26 @@ function bbppt_remove_topic_from_thread( $bbp_args ) {
 function bbppt_limit_replies_in_thread( $bbp_args ) {
 	
 	global $post, $bbp_post_topics;
-
+	
 	$settings = $bbp_post_topics->get_topic_options_for_post( $post->ID );
-
 	$per_page = $settings['display-extras']['xcount'];
 	$sort = $settings['display-extras']['xsort'];
 
-	$bbp_args['posts_per_page'] = $per_page;
-	
-	if($sort == 'newest') {
-		$bbp_args['orderby'] = 'date';
-		$bbp_args['order']	 = 'DESC';
-	} else if($sort == 'oldest') {
-		$bbp_args['orderby'] = 'date';
-		$bbp_args['order']	 = 'ASC';
+	if (is_array($bbp_args)) {	
+		$bbp_args['posts_per_page'] = $per_page;
+		
+		if($sort == 'newest') {
+			$bbp_args['orderby'] = 'date';
+			$bbp_args['order']	 = 'DESC';
+		} else if($sort == 'oldest') {
+			$bbp_args['orderby'] = 'date';
+			$bbp_args['order']	 = 'ASC';
+		}
 	}
-	
+	elseif (is_int($bbp_args)){
+		$bbp_args = $per_page;
+	}
 	return $bbp_args;
-	
 }
 
 /**
@@ -1199,7 +1212,7 @@ function bbppt_import_comments( $post_id, $topic_id ) {
 function bbppt_process_existing_posts() {
 	
 	global $bbp_post_topics;
-	$post_types = check_post_types() ;
+	$post_types = apply_filters( 'bbppt_eligible_post_types', check_post_types() ) ;
 	
 	// Force use of defaults
 	$bbp_post_topics->xmlrpc_post = true;
@@ -1294,7 +1307,11 @@ function check_post_types () {
 return $post_types ;
 }
 
-
-
+add_action( 'bbp_merge_topic', 'merge_topic_update', 10, 2);
+function merge_topic_update ($dest_topic_ID, $source_topic_ID) {
+	$post_ID = get_post_meta($source_topic_ID,'_bbp_bbppt_linked_post', true);
+	update_post_meta( $post_ID, 'bbpress_discussion_topic_id', $dest_topic_ID );	
+	
+}
 
 ?>
