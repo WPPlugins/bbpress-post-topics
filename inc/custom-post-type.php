@@ -45,7 +45,6 @@ function bbppt_add_discussion_defaults ($ex_options, $forum_select_string) {
 	$defaults = get_option ('bbpress_discussion_defaults') ;
 	$cpts = bbppt_get_cpt() ;
 	foreach ($cpts as $type) {
-		if (!empty ($defaults['post_type_'.$type]) )  {
 		$bbppt_post_type_name = bbppt_get_custom_post_type_name ($type);
 		$checked = (!empty($ex_options['post_type_'.$type]) ? $ex_options['post_type_'.$type] : 0);
 		?>
@@ -55,14 +54,12 @@ function bbppt_add_discussion_defaults ($ex_options, $forum_select_string) {
 
 				<br />	
 	<?php
-		}
-	} //end foreach
+		} //end foreach
 }
 function bbppt_add_discussion_apply ($apply, $ex_options) {
 	$cpts = bbppt_get_cpt() ;
 	foreach ($cpts as $type) {
 		$bbppt_post_type_name = bbppt_get_custom_post_type_name ($type) ;
-		//$bbppt_post_type_name = bbppt_get_custom_post_type_name ($bbppt_settings[$type]);
 		$display = (!empty($ex_options['post_type_'.$type]) ? $ex_options['post_type_'.$type] : 0);
 		if ($display == 'on') $apply.=' and '.$bbppt_post_type_name ;
 	}
