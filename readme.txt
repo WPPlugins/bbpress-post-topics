@@ -2,7 +2,7 @@
 Contributors: ddean, casiepa, robin-w
 Tags: bbpress, topic, forum, comments, discussion
 Tested up to: 5.8
-Stable tag: 2.1.6
+Stable tag: 2.1.7
 
 Replace the comments on your WordPress blog posts with topics from an integrated bbPress install
 
@@ -33,7 +33,10 @@ See <a href="http://www.simplethemes.com/tutorials/help/disable-comments-in-word
 
 == Changelog ==
 
-= 2.1.5 = 
+= 2.1.7 = 
+*allow for topic deletion and remove post meta
+
+= 2.1.6 = 
 *amended error in custom post types to ensure listing on upgrade
 
 = 2.1.5 = 

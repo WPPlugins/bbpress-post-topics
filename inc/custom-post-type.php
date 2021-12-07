@@ -50,7 +50,7 @@ function bbppt_add_discussion_defaults ($ex_options, $forum_select_string) {
 		?>
 		<input type="checkbox" name="bbpress_discussion_defaults[post_type_<?php echo $type ?>]" id="bbpress_discussion_defaults_post_type_<?php echo $type ?>" <?php checked($checked,'on') ?>>
 
-			<label for="bbpress_discussion_defaults_post_type_<?php echo $bbppt_post_type ?>"><?php printf(__('Do this for new '.$bbppt_post_type_name,'bbpress-post-topics'),  '</label>', $forum_select_string); ?> 
+			<label for="bbpress_discussion_defaults_post_type_<?php echo $bbppt_post_type_name ?>"><?php printf(__('Do this for new '.$bbppt_post_type_name,'bbpress-post-topics'),  '</label>', $forum_select_string); ?> 
 
 				<br />	
 	<?php
@@ -61,7 +61,7 @@ function bbppt_add_discussion_apply ($apply, $ex_options) {
 	foreach ($cpts as $type) {
 		$bbppt_post_type_name = bbppt_get_custom_post_type_name ($type) ;
 		$display = (!empty($ex_options['post_type_'.$type]) ? $ex_options['post_type_'.$type] : 0);
-		if ($display == 'on') $apply.=' and '.$bbppt_post_type_name ;
+		if ($display === 'on') $apply.=' and '.$bbppt_post_type_name ;
 	}
 	
 return $apply ;
