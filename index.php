@@ -4,7 +4,7 @@ Plugin Name: bbPress Topics for Posts
 Plugin URI: http://www.rewweb.co.uk/bbp-topics-for-posts/
 Description: Give authors the option to replace the comments on a WordPress blog post or custom post type with a topic from an integrated bbPress install
 Author: David Dean/Robin Wilson/Nick Chomey
-Version: 2.1.9
+Version: 2.2.0
 Revision Date: 03/01/2022
 Author URI: http://www.rewweb.co.uk/
 Text Domain: bbpress-post-topics
@@ -319,7 +319,6 @@ class BBP_PostTopics {
 				?><br /><p><?php _e('bbPress Topics for Posts cannot process this request because it cannot detect your bbPress setup.','bbpress-post-topics'); ?></p><?php
 				return;
 			}
-
 			$topic_slug		= isset( $bbppt_options['slug'] ) ? $bbppt_options['slug'] : '' ;
 			$topic_forum	= isset( $bbppt_options['forum_id'] ) ? (int)$bbppt_options['forum_id'] : 0 ;
 			if( ! $use_defaults ) {
@@ -338,7 +337,7 @@ class BBP_PostTopics {
 				if( is_numeric( $topic_slug ) ) {
 					$topic = bbp_get_topic( (int)$topic_slug );
 				} else {
-					$topic = bbppt_get_topic_by_slug((int) $topic_slug );
+					$topic = bbppt_get_topic_by_slug($topic_slug );
 				}
 				
 				if( $topic == null ) {
