@@ -4,7 +4,7 @@ Plugin Name: bbPress Topics for Posts
 Plugin URI: http://www.rewweb.co.uk/bbp-topics-for-posts/
 Description: Give authors the option to replace the comments on a WordPress blog post or custom post type with a topic from an integrated bbPress install
 Author: David Dean/Robin Wilson/Nick Chomey
-Version: 2.2.0
+Version: 2.2.1
 Revision Date: 03/01/2022
 Author URI: http://www.rewweb.co.uk/
 Text Domain: bbpress-post-topics
@@ -363,7 +363,7 @@ class BBP_PostTopics {
 					/** Export comments from the post to the new bbPress topic */
 					if( ! empty( $bbppt_options['copy_comments'] ) ) {
 						bbppt_import_comments( $post_ID, $topic_ID );
-						update_post_meta( $post_ID, 'bbpress_discussion_comments_copied', time() );
+						
 					}
 					
 					if( $use_defaults ) {
@@ -416,8 +416,7 @@ class BBP_PostTopics {
 					/** Export comments from the post to the new bbPress topic */
 					if( $bbppt_options['copy_comments'] ) {
 						bbppt_import_comments( $post_ID, $topic_ID );
-						update_post_meta( $post_ID, 'bbpress_discussion_comments_copied', time() );
-					}
+						}
 					
 					if( $use_defaults ) {
 						update_post_meta( $post_ID, 'bbpress_discussion_use_defaults', true );
@@ -1150,7 +1149,7 @@ function bbppt_import_comments( $post_id, $topic_id ) {
 	if ( $post_comments ) {
 		foreach ( $post_comments as $post_comment ) {
 			
-			if ( ! empty( $post_comment->comment_type ) ) {
+			if ( $post_comment->comment_type != 'comment') {
 				continue;
 			}
 			
@@ -1208,6 +1207,7 @@ function bbppt_import_comments( $post_id, $topic_id ) {
 			$reply_id = bbp_insert_reply( $reply_data, $reply_meta );
 			
 			update_comment_meta( $post_comment->comment_ID, 'bbppt_imported', true );
+			update_post_meta( $post_ID, 'bbpress_discussion_comments_copied', time() );
 			
 			do_action( 'bbppt_comment_imported', $post_comment, $post_id, $topic_id );
 
