@@ -4,8 +4,8 @@ Plugin Name: bbPress Topics for Posts
 Plugin URI: http://www.rewweb.co.uk/bbp-topics-for-posts/
 Description: Give authors the option to replace the comments on a WordPress blog post or custom post type with a topic from an integrated bbPress install
 Author: David Dean/Robin Wilson/Nick Chomey
-Version: 2.2.1
-Revision Date: 03/01/2022
+Version: 2.2.2
+Revision Date: 26/06/2022
 Author URI: http://www.rewweb.co.uk/
 Text Domain: bbpress-post-topics
 
@@ -93,7 +93,7 @@ class BBP_PostTopics {
 		<div id="bbpress_topic_status_options" class="inside" style="display: <?php echo checked($bbpress_topic_status, true, false) ? 'block' : 'none' ?>;">
 			<h4>bbPress Topic Options</h4>
 			<?php //  TO DO this field is disabled on topic creation if you have a default forum set - this is not very clear, so improve wording maybe ?>
-			<label for="bbpress_topic_slug"><?php _e('Use an existing topic:', 'bbpress-post-topics' ) ?> </label> <input type="text" name="bbpress_topic[slug]" id="bbpress_topic_slug" placeholder="<?php _e( 'Topic ID or slug', 'bbpress-post-topics' ); ?>" value="<?php echo $bbpress_topic_slug ?>" <?php if( $bbpress_topic_options['forum_id'] ) echo ' disabled="true"'; ?> />
+			<label for="bbpress_topic_slug"><?php _e('Use an existing topic:', 'bbpress-post-topics' ) ?> </label> <input type="text" name="bbpress_topic[slug]" id="bbpress_topic_slug" placeholder="<?php _e( 'Topic ID or slug', 'bbpress-post-topics' ); ?>" value="<?php echo esc_attr($bbpress_topic_slug) ; ?>" <?php if( $bbpress_topic_options['forum_id'] ) echo ' disabled="true"'; ?> />
 			  - OR - <label for="bbpress_topic_forum"><?php _e('Create a new topic in forum:', 'bbpress-post-topics' ); ?></label>
 			<select name="bbpress_topic[forum_id]" id="bbpress_topic_forum">
 				<option value="0" selected><?php _e('Select a Forum', 'bbpress-post-topics' ); ?></option>
@@ -151,7 +151,7 @@ class BBP_PostTopics {
 				?>
 				<fieldset>
 					<?php foreach ($display_formats as $format_code => $format_label) : ?>
-					<input type="radio" name="bbpress_topic[display]" id="bbpress_topic_display_<?php echo $format_code ?>" value="<?php echo $format_code ?>" <?php checked($bbpress_topic_options['display'], $format_code ) ?> /><label for="bbpress_topic_display_<?php echo $format_code ?>"><?php echo $format_label ?></label><br />
+					<input type="radio" name="bbpress_topic[display]" id="bbpress_topic_display_<?php echo esc_attr($format_code) ; ?>" value="<?php echo esc_attr($format_code) ; ?>" <?php checked($bbpress_topic_options['display'], $format_code ) ?> /><label for="bbpress_topic_display_<?php echo esc_attr($format_code) ; ?>"><?php echo esc_attr($format_label) ; ?></label><br />
 					<?php endforeach; ?>
 				</fieldset>
 			</div>
@@ -228,10 +228,18 @@ class BBP_PostTopics {
 			 * Post was created through the full post editor form
  			 * Check the POST for settings
 			 */
-			$option = $_POST['bbpress_topic'] ;
+			 
 			if( ! empty( $_POST['bbpress_topic']['enabled'] ) ) {
 				
-				$bbppt_options = $_POST['bbpress_topic'];
+				$bbppt_options ['form_displayed']= sanitize_text_field ($_POST['bbpress_topic']['form_displayed']);
+				$bbppt_options ['enabled']= sanitize_text_field ($_POST['bbpress_topic']['enabled']);
+				$bbppt_options ['forum_id']= sanitize_text_field ($_POST['bbpress_topic']['forum_id']);
+				$bbppt_options ['copy_tags']= sanitize_text_field ($_POST['bbpress_topic']['copy_tags']);
+				$bbppt_options ['use_defaults']= sanitize_text_field ($_POST['bbpress_topic']['use_defaults']);
+				$bbppt_options ['display']= sanitize_text_field ($_POST['bbpress_topic']['display']);
+				$bbppt_options ['display-extras']['xcount'] = sanitize_text_field ($_POST['bbpress_topic']['display-extras']['xcount']);
+				$bbppt_options ['display-extras']['xsort'] = sanitize_text_field ($_POST['bbpress_topic']['display-extras']['xsort']);
+				
 				$create_topic = true;
 				$use_defaults = isset( $bbppt_options['use_defaults'] );
 
@@ -684,7 +692,7 @@ class BBP_PostTopics {
 			$apply = apply_filters ('bbppt_discussion_apply' , $apply, $ex_options) ;
 			
 			?>
-		<a class="button" id="create_topics" href="#" title="<?php _e('Create topics and apply these settings to all existing posts','bbpress-post-topics') ?>"><?php echo $apply ; ?></a>
+		<a class="button" id="create_topics" href="#" title="<?php _e('Create topics and apply these settings to all existing posts','bbpress-post-topics') ?>"><?php echo esc_attr($apply) ; ; ?></a>
 		<label id="create_topics_label" for="bbpress_discussion_defaults_create_topics"></label><br />
 		<?php endif; ?>
 		<br />
@@ -725,7 +733,7 @@ class BBP_PostTopics {
 		?>
 		<fieldset>
 			<?php foreach ($display_formats as $format_code => $format_label) : ?>
-			<input type="radio" name="bbpress_discussion_defaults[display]" id="bbpress_discussion_default_display_<?php echo $format_code ?>" value="<?php echo $format_code ?>" <?php checked($ex_options['display'], $format_code ) ?> /><label for="bbpress_discussion_default_display_<?php echo $format_code ?>"><?php echo $format_label ?></label><br />
+			<input type="radio" name="bbpress_discussion_defaults[display]" id="bbpress_discussion_default_display_<?php echo esc_attr($format_code); ?>" value="<?php echo esc_attr($format_code) ; ?>" <?php checked($ex_options['display'], $format_code ) ?> /><label for="bbpress_discussion_default_display_<?php echo esc_attr($format_code) ; ?>"><?php echo ($format_label) ; ?></label><br />
 			<?php endforeach; ?>
 		</fieldset>
 		<?php
@@ -771,16 +779,16 @@ class BBP_PostTopics {
 		?>
 		<label for="bbpress_discussion_text_topic_text"><?php _e( 'Content of topic first post:', 'bbpress-post-topics' ) ?></label>
 		<p>
-			<textarea name="bbpress_discussion_text[topic-text]" id="bbpress_discussion_text_topic_text" class="large-text code"><?php echo $topic_text_value ?></textarea>
+			<textarea name="bbpress_discussion_text[topic-text]" id="bbpress_discussion_text_topic_text" class="large-text code"><?php echo esc_attr($topic_text_value) ; ?></textarea>
 			<small>
 				(<?php _e( 'Use the substitutions below:', 'bbpress-post-topics' ) ?>)<br />
 				<?php foreach( $shortcodes as $code => $description ) {
-					echo $code . ' &mdash; ' . $description . '<br />';
+					echo esc_attr($code) . ' &mdash; ' . esc_attr($description) . '<br />';
 				} ?>
 			</small>
 		</p>
 		<label for=""><?php _e( 'Link text (when showing only a link to the topic):', 'bbpress-post-topics' ) ?></label>
-		<input type="text" name="bbpress_discussion_text[link-text]" class="regular-text" id="bbpress_discussion_text_link_text" value="<?php echo $link_text_value ?>" />
+		<input type="text" name="bbpress_discussion_text[link-text]" class="regular-text" id="bbpress_discussion_text_link_text" value="<?php echo esc_attr($link_text_value) ; ?>" />
 		<small>(<?php _e( 'Use %s to include the post name, %rc to display reply count', 'bbpress-post-topics' ) ?>)</small>
 		<?php
 

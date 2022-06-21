@@ -48,9 +48,9 @@ function bbppt_add_discussion_defaults ($ex_options, $forum_select_string) {
 		$bbppt_post_type_name = bbppt_get_custom_post_type_name ($type);
 		$checked = (!empty($ex_options['post_type_'.$type]) ? $ex_options['post_type_'.$type] : 0);
 		?>
-		<input type="checkbox" name="bbpress_discussion_defaults[post_type_<?php echo $type ?>]" id="bbpress_discussion_defaults_post_type_<?php echo $type ?>" <?php checked($checked,'on') ?>>
+		<input type="checkbox" name="bbpress_discussion_defaults[post_type_<?php echo esc_attr($type); ?>]" id="bbpress_discussion_defaults_post_type_<?php echo esc_attr($type); ?>" <?php checked($checked,'on') ?>>
 
-			<label for="bbpress_discussion_defaults_post_type_<?php echo $bbppt_post_type_name ?>"><?php printf(__('Do this for new '.$bbppt_post_type_name,'bbpress-post-topics'),  '</label>', $forum_select_string); ?> 
+			<label for="bbpress_discussion_defaults_post_type_<?php echo esc_attr($bbppt_post_type_name) ; ?>"><?php printf(__('Do this for new '.$bbppt_post_type_name,'bbpress-post-topics'),  '</label>', $forum_select_string); ?> 
 
 				<br />	
 	<?php

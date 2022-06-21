@@ -1,8 +1,8 @@
 === bbPress Topics for Posts ===
-Contributors: ddean, casiepa, robin-w
+Contributors: casiepa, robin-w
 Tags: bbpress, topic, forum, comments, discussion
 Tested up to: 6.0
-Stable tag: 2.2.1
+Stable tag: 2.2.2
 
 Replace the comments on your WordPress blog posts with topics from an integrated bbPress install
 
@@ -32,6 +32,9 @@ See <a href="http://www.simplethemes.com/tutorials/help/disable-comments-in-word
 1. Comment bubble replaced with the number of forum posts
 
 == Changelog ==
+
+= 2.2.2 = 
+*updated prior to re-open
 
 = 2.2.1 = 
 *corrected error on update comments	on import
