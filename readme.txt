@@ -1,8 +1,8 @@
-=== bbPress Topics for Posts ===
-Contributors: casiepa, robin-w
+=== Post Comments as bbPress Topics ===
+Contributors: robin-w, casiepa, 
 Tags: bbpress, topic, forum, comments, discussion
 Tested up to: 6.0
-Stable tag: 2.2.2
+Stable tag: 2.2.3
 
 Replace the comments on your WordPress blog posts with topics from an integrated bbPress install
 

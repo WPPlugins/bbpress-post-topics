@@ -1,11 +1,11 @@
 <?php
 /*
-Plugin Name: bbPress Topics for Posts
+Plugin Name: Post Comments as bbPress Topics
 Plugin URI: http://www.rewweb.co.uk/bbp-topics-for-posts/
 Description: Give authors the option to replace the comments on a WordPress blog post or custom post type with a topic from an integrated bbPress install
-Author: David Dean/Robin Wilson/Nick Chomey
-Version: 2.2.2
-Revision Date: 26/06/2022
+Author: Robin Wilson/Nick Chomey
+Version: 2.2.3
+Revision Date: 21/06/2022
 Author URI: http://www.rewweb.co.uk/
 Text Domain: bbpress-post-topics
 
