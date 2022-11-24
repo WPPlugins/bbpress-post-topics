@@ -50,7 +50,7 @@ function bbppt_add_discussion_defaults ($ex_options, $forum_select_string) {
 		?>
 		<input type="checkbox" name="bbpress_discussion_defaults[post_type_<?php echo esc_attr($type); ?>]" id="bbpress_discussion_defaults_post_type_<?php echo esc_attr($type); ?>" <?php checked($checked,'on') ?>>
 
-			<label for="bbpress_discussion_defaults_post_type_<?php echo esc_attr($bbppt_post_type_name) ; ?>"><?php printf(__('Do this for new '.$bbppt_post_type_name,'bbpress-post-topics'),  '</label>', $forum_select_string); ?> 
+			<label for="bbpress_discussion_defaults_post_type_<?php echo esc_attr($bbppt_post_type_name) ?>"><?php echo 'Do this for new '.esc_attr($bbppt_post_type_name); ?>  </label> 
 
 				<br />	
 	<?php
