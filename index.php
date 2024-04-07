@@ -2,17 +2,17 @@
 /*
 Plugin Name: Post Comments as bbPress Topics
 Plugin URI: http://www.rewweb.co.uk/bbp-topics-for-posts/
-Description: This plugin was 'bbPress Topics for Posts'.  It has been renamed at the request of WordPress.  It give authors the option to replace the comments on a WordPress blog post or custom post type with a topic from an integrated bbPress install
+Description: This plugin was 'bbPress Topics for Posts'.  It has been renamed at the request of WordPress.  It gives authors the option to replace the comments on a WordPress blog post or custom post type with a topic from an integrated bbPress install
 Author: Robin Wilson/Nick Chomey
-Version: 2.2.4
-Revision Date: 21/06/2022
+Version: 2.2.7
+Revision Date: 05/03/2023
 Author URI: http://www.rewweb.co.uk/
 Text Domain: bbpress-post-topics
 
 
 License: GPL2
 */
-/*  Copyright 2013-2021 David Dean, Robin Wilson,Nick Chomey
+/*  Copyright 2013-2023 David Dean, Robin Wilson,Nick Chomey
 
     This program is free software; you can redistribute it and/or modify
     it under the terms of the GNU General Public License, version 2, as 
@@ -59,6 +59,13 @@ class BBP_PostTopics {
 		if( !in_array( $post->post_type, apply_filters( 'bbppt_eligible_post_types', check_post_types()  ) )) {
 		return;
 		}
+		
+		/** Allow for other pre-processing bail */
+		if (function_exists ('bbppt_display_topic_option_actions') && (!empty (bbppt_display_topic_option_actions($post)))) {
+			echo bbppt_display_topic_option_actions($post) ;
+			return ;
+		}
+		
 		if( ! function_exists( 'bbp_has_forums' ) ) {
 			?><br /><p><?php _e( 'bbPress Topics for Posts has been enabled, but cannot detect your bbPress setup.', 'bbpress-post-topics' ); ?></p><?php
 			return;
@@ -67,7 +74,8 @@ class BBP_PostTopics {
 		$bbpress_topic_options = $this->get_topic_options_for_post( $post->ID );
 		
 		$bbpress_topic_status	= $bbpress_topic_options['enabled'] != false;
-		$bbpress_topic_display	= $bbpress_topic_options['display'];
+				
+		$bbpress_topic_display	= (!empty ($bbpress_topic_options['display']) ? $bbpress_topic_options['display'] : '') ;
 		$bbpress_topic_slug		= $bbpress_topic_options['topic_id'];
 		
 		if($bbpress_topic_slug) {
@@ -89,7 +97,7 @@ class BBP_PostTopics {
 		?>
 		<br />
 		<input type="hidden" name="bbpress_topic[form_displayed]" value="true" />
-		<label for="bbpress_topic_status" class="selectit"><input name="bbpress_topic[enabled]" type="checkbox" id="bbpress_topic_status" value="open" <?php checked($bbpress_topic_status); ?> /> <?php _e( 'Use a bbPress forum topic for comments on this post.', 'bbpress-post-topics' ); ?></label><br />
+		<label for="bbpress_topic_status" class="selectit"><input name="bbpress_topic[enabled]" type="checkbox" id="bbpress_topic_status" value="1" <?php checked( 1,$bbpress_topic_status, true ); ?> /> <?php _e( 'Use a bbPress forum topic for comments on this post.', 'bbpress-post-topics' ); ?></label><br />
 		<div id="bbpress_topic_status_options" class="inside" style="display: <?php echo checked($bbpress_topic_status, true, false) ? 'block' : 'none' ?>;">
 			<h4>bbPress Topic Options</h4>
 			<?php //  TO DO this field is disabled on topic creation if you have a default forum set - this is not very clear, so improve wording maybe ?>
@@ -135,7 +143,7 @@ class BBP_PostTopics {
 		
 				$xsort_select_string = '<select name="bbpress_topic[display-extras][xsort]" id="bbpress_topic_display_sort">';
 				foreach($xreplies_sort_options as $option => $label) {
-					$xsort_select_string .= '<option value="' . $option . '" ' . selected( $bbpress_topic_options['display-extras']['xsort'], $option, false ) . '>' . $label . '</option>';
+					$xsort_select_string .= '<option value="' . $option . '" ' . selected( $xreplies_count, $option, false ) . '>' . $label . '</option>';
 				}
 				$xsort_select_string .= '</select>';
 
@@ -151,7 +159,7 @@ class BBP_PostTopics {
 				?>
 				<fieldset>
 					<?php foreach ($display_formats as $format_code => $format_label) : ?>
-					<input type="radio" name="bbpress_topic[display]" id="bbpress_topic_display_<?php echo esc_attr($format_code) ; ?>" value="<?php echo esc_attr($format_code) ; ?>" <?php checked($bbpress_topic_options['display'], $format_code ) ?> /><label for="bbpress_topic_display_<?php echo esc_attr($format_code) ; ?>"><?php echo esc_attr($format_label) ; ?></label><br />
+					<input type="radio" name="bbpress_topic[display]" id="bbpress_topic_display_<?php echo $format_code ; ?>" value="<?php echo $format_code ; ?>" <?php checked($bbpress_topic_options['display'], $format_code ) ?> /><label for="bbpress_topic_display_<?php echo $format_code ; ?>"><?php echo $format_label ; ?></label><br />
 					<?php endforeach; ?>
 				</fieldset>
 			</div>
@@ -201,11 +209,20 @@ class BBP_PostTopics {
 		$this->xmlrpc_post = true;
 	}
 	
+	//This is called if users have the 'classic editor' plugin added and are used to see the post_topic display in the discussion box
+	
+	function display_moved () {
+		echo '<br><br><b>' ;
+		_e( 'The Topics for Posts options have moved to their own box on the right hand side', 'bbpress-post-topics' ) ;
+		echo '----></b>' ;
+	}
+	
+	
 	/**
 	 * Process the user's bbPress topic selections when the post is saved
 	 */
 	function process_topic_option( $post_ID, $post, $update ) {
-		//caled from 'save_post' action which send three variables $update = 1 means it is an update
+		//called from 'save_post' action which send three variables $update = 1 means it is an update
 		
 		/** Don't process on AJAX-based auto-drafts */
 		if ( defined( 'DOING_AUTOSAVE' ) && DOING_AUTOSAVE )
@@ -219,18 +236,22 @@ class BBP_PostTopics {
 		if( !in_array( $post->post_type, apply_filters( 'bbppt_eligible_post_types', check_post_types() ) )) {
 			return;
 		}
+			
+		/** Allow for other pre-processing bail */
+		if (function_exists ('bbppt_process_topic_option_actions') && (bbppt_process_topic_option_actions($post) == true)) {
+			return ;
+		}
 		
-		
-	    // TODO: combine existing topic and draft settings branches
+		// TODO: combine existing topic and draft settings branches
 		
 		if( isset( $_POST['bbpress_topic'] ) ) {
 			/**
 			 * Post was created through the full post editor form
  			 * Check the POST for settings
 			 */
-			 
+			
 			if( ! empty( $_POST['bbpress_topic']['enabled'] ) ) {
-				
+								
 				$bbppt_options ['form_displayed']= sanitize_text_field ($_POST['bbpress_topic']['form_displayed']);
 				$bbppt_options ['enabled']= sanitize_text_field ($_POST['bbpress_topic']['enabled']);
 				$bbppt_options ['forum_id']= sanitize_text_field ($_POST['bbpress_topic']['forum_id']);
@@ -255,7 +276,7 @@ class BBP_PostTopics {
 			}
 			
 		} elseif( get_post_meta( $post_ID, 'bbpress_discussion_topic_id', true ) ) {
-			
+					
 			/**
 			 * If post has an existing topic, use its settings
 			 */
@@ -274,6 +295,7 @@ class BBP_PostTopics {
 			bbppt_debug( 'Creating topic?: ' . $create_topic . '; using defaults?: ' . $use_defaults );
 			
 		} elseif( $this->has_draft_settings( $post ) ) {
+			
 			/**
 			 * If the post has draft settings saved, use draft settings
 			 */
@@ -285,8 +307,9 @@ class BBP_PostTopics {
 			bbppt_debug( 'Creating topic?: ' . $create_topic . '; using defaults?: ' . $use_defaults );
 			
 		} elseif ($update != 1) {
+			
 			//if it is an update then this has come from creating or editing post, so don't create a topic, as $_POST will do this on 2nd pass.
-			//otherwise it can be from bulk process function on line 1198 (dashboard>settings>discussion>applay settings to existing post) 
+			//otherwise it can be from bulk process function on line 1198 (dashboard>settings>discussion>apply settings to existing post) 
 			
 				/**
 				 * Post was created through some other means (including XML-RPC) - use defaults
@@ -306,6 +329,7 @@ class BBP_PostTopics {
 
 		/** If post is saved as a draft, store selected settings for publication later */
 		if( in_array( $post->post_status, apply_filters( 'bbppt_draft_post_status', array( 'draft', 'future' ) ) ) ) {
+			
 			$this->set_draft_settings( $bbppt_options, $post );
 			return;
 		}
@@ -819,11 +843,17 @@ class BBP_PostTopics {
 	 */
 	function get_topic_options_for_post( $ID, $option_name = null ) {
 		
-		/** Conditions for applying default settings:
-		 * 1 - post where keep defaults was checked
-		 * 2 - new post
-		 */
-
+		/**
+		so the logic here is
+		1. see if we have draft settings, if so use those
+		2. if not draft settings, then either
+			a. post is published, so either it has 'bbpress_discussion_use_defaults' set, or 'bbpress_discussion_topic_id' set
+			b. is new so doesn't have 'bbpress_discussion_topic_id' set 
+		and takes defaults
+		3. has custom settings, which is the else position.
+		*/
+		
+	
 		$defaults = get_option( 'bbpress_discussion_defaults' );
 		if( ! array_key_exists( 'display-extras', $defaults ) ) {
 			$defaults['display-extras'] = array(
@@ -836,7 +866,7 @@ class BBP_PostTopics {
 		
 		$draft_settings = $this->get_draft_settings( $ID );
 		
-		if( $draft_settings && $draft_settings['enabled'] ) {
+		if( $draft_settings ) {
 			
 			/** Post has draft settings saved */
 			$options = $draft_settings;
@@ -853,13 +883,21 @@ class BBP_PostTopics {
 			get_post_meta( $ID, 'bbpress_discussion_use_defaults', true ) || 
 			! get_post_meta( $ID, 'bbpress_discussion_topic_id', true )
 		) {
-			
-			/** Post is using defaults, or is new - return default values */
+			/** Post is using defaults, or is new - return default values OR is published but not using topics */
 			
 			$display_extras = maybe_unserialize( $defaults['display-extras'] );
+			//turn off by default
+			$enabled = 0 ;
+			//turn on if topic set - is this the best test?
+			if (get_post_meta( $ID, 'use_bbpress_discussion_topic', true ) != false ) $enabled = 1 ;
+			//then test if topic has been publishe - but no topic set, then not enabled
+			elseif (get_post_status ( $ID ) == 'publish' && get_post_meta( $ID, 'use_bbpress_discussion_topic', true ) == false ) $enabled = 0 ;
+			//then if neither of the above, then must be new so use defaults
+			elseif ( !empty( $defaults['enabled'])) $enabled = 1 ;
+			
 			
 			$options = array(
-				'enabled'			=> get_post_meta( $ID, 'use_bbpress_discussion_topic', true ) || ! empty( $defaults['enabled'] ),
+				'enabled'			=> $enabled,
 				'use_defaults'		=> true,
 				'topic_id'			=> get_post_meta( $ID, 'bbpress_discussion_topic_id', true ),
 				'slug'				=> get_post_meta( $ID, 'bbpress_discussion_topic_id', true ),
@@ -980,7 +1018,7 @@ class BBP_PostTopics {
 			array ($this, 'display_topic_option') , // callback function
 			$topic_types, // post type or post types in array
 			'side', // position (normal, side, advanced)
-			'default' // priority (default, low, high, core)
+			'high' // priority (default, low, high, core)
 		);
 	 
 	}
@@ -990,8 +1028,6 @@ class BBP_PostTopics {
 
 $bbp_post_topics = new BBP_PostTopics;
 
-//this first one 'Registers the default post meta boxes, and runs the `do_meta_boxes` actions.' not sure if still needed under gutenberg
-add_action( 'post_comment_status_meta_box-options', array( &$bbp_post_topics, 'display_topic_option' ) );
 add_action( 'save_post', 			array( &$bbp_post_topics, 'process_topic_option' ), 10, 3 );
 add_action( 'admin_init', 			array( &$bbp_post_topics, 'add_discussion_page_settings' ) );
 add_action( 'xmlrpc_call', 			array( &$bbp_post_topics, 'catch_xmlrpc_post' ) );
@@ -999,8 +1035,9 @@ add_action( 'before_delete_post',	array( &$bbp_post_topics, 'maybe_delete_topic'
 add_filter( 'comments_template', 	array( &$bbp_post_topics, 'maybe_change_comments_template' ) );
 add_filter( 'get_comments_number', 	array( &$bbp_post_topics, 'maybe_change_comments_number' ), 10, 2 );
 //revised add_action for gutenburg added by rew
-//add_action( 'admin_menu', array( &$bbp_post_topics, 'bpt_add_metabox' ) );
 add_action( 'add_meta_boxes', array( &$bbp_post_topics, 'bpt_add_metabox' ) );
+//and add a comment to the old place where it was displayed before gutenberg
+add_action( 'post_comment_status_meta_box-options', array( &$bbp_post_topics, 'display_moved' ) );
 
 
 register_activation_hook( __FILE__, 'bbppt_activate' );
@@ -1215,7 +1252,7 @@ function bbppt_import_comments( $post_id, $topic_id ) {
 			$reply_id = bbp_insert_reply( $reply_data, $reply_meta );
 			
 			update_comment_meta( $post_comment->comment_ID, 'bbppt_imported', true );
-			update_post_meta( $post_ID, 'bbpress_discussion_comments_copied', time() );
+			update_post_meta( $post_id, 'bbpress_discussion_comments_copied', time() );
 			
 			do_action( 'bbppt_comment_imported', $post_comment, $post_id, $topic_id );
 
