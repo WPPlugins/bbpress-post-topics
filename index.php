@@ -4,28 +4,18 @@ Plugin Name: Post Comments as bbPress Topics
 Plugin URI: http://www.rewweb.co.uk/bbp-topics-for-posts/
 Description: This plugin was 'bbPress Topics for Posts'.  It has been renamed at the request of WordPress.  It gives authors the option to replace the comments on a WordPress blog post or custom post type with a topic from an integrated bbPress install
 Author: Robin Wilson/Nick Chomey
-Version: 2.2.7
-Revision Date: 05/03/2023
+Version: 2.2.8
+Revision Date: 24/11/2024
 Author URI: http://www.rewweb.co.uk/
 Text Domain: bbpress-post-topics
+License: GPL3
 
-
-License: GPL2
 */
-/*  Copyright 2013-2023 David Dean, Robin Wilson,Nick Chomey
+/*  Copyright 2013-2024 David Dean, Robin Wilson,Nick Chomey
 
-    This program is free software; you can redistribute it and/or modify
-    it under the terms of the GNU General Public License, version 2, as 
-    published by the Free Software Foundation.
+   
+  https://www.gnu.org/licenses/gpl-3.0.html
 
-    This program is distributed in the hope that it will be useful,
-    but WITHOUT ANY WARRANTY; without even the implied warranty of
-    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-    GNU General Public License for more details.
-
-    You should have received a copy of the GNU General Public License
-    along with this program; if not, write to the Free Software
-    Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 
 	*/
 	
@@ -255,14 +245,15 @@ class BBP_PostTopics {
 				$bbppt_options ['form_displayed']= sanitize_text_field ($_POST['bbpress_topic']['form_displayed']);
 				$bbppt_options ['enabled']= sanitize_text_field ($_POST['bbpress_topic']['enabled']);
 				$bbppt_options ['forum_id']= sanitize_text_field ($_POST['bbpress_topic']['forum_id']);
-				$bbppt_options ['copy_tags']= sanitize_text_field ($_POST['bbpress_topic']['copy_tags']);
-				$bbppt_options ['use_defaults']= sanitize_text_field ($_POST['bbpress_topic']['use_defaults']);
+				$bbppt_options ['copy_tags']=(!empty ($_POST['bbpress_topic']['copy_tags']) ? sanitize_text_field ($_POST['bbpress_topic']['copy_tags']) : '');
+				$bbppt_options ['use_defaults']= (!empty ($_POST['bbpress_topic']['use_defaults']) ? sanitize_text_field ($_POST['bbpress_topic']['use_defaults']) : '');
 				$bbppt_options ['display']= sanitize_text_field ($_POST['bbpress_topic']['display']);
 				$bbppt_options ['display-extras']['xcount'] = sanitize_text_field ($_POST['bbpress_topic']['display-extras']['xcount']);
 				$bbppt_options ['display-extras']['xsort'] = sanitize_text_field ($_POST['bbpress_topic']['display-extras']['xsort']);
+				$bbppt_options['slug'] = (!empty ($_POST['bbpress_topic']['slug']) ? sanitize_text_field ($_POST['bbpress_topic']['slug']) : '');
 				
 				$create_topic = true;
-				$use_defaults = isset( $bbppt_options['use_defaults'] );
+				$use_defaults = !empty( $bbppt_options['use_defaults'] );
 
 				bbppt_debug( 'Processing a topic for regular post ' . $post_ID . ' with the following settings: ' . print_r( $bbppt_options, true ) );
 				bbppt_debug( 'Creating topic?: ' . $create_topic . '; using defaults?: ' . $use_defaults );
@@ -346,6 +337,8 @@ class BBP_PostTopics {
 		 
 		
 		if( $create_topic ) {
+			
+			update_option ('rewtt' , 'here') ;
 
 			if( ! function_exists('bbp_has_forums') ) {
 				?><br /><p><?php _e('bbPress Topics for Posts cannot process this request because it cannot detect your bbPress setup.','bbpress-post-topics'); ?></p><?php
@@ -363,6 +356,7 @@ class BBP_PostTopics {
 			}
 			
 			if( ! empty( $topic_slug ) ) {
+				
 				
 				/** if user has selected an existing topic */
 				
