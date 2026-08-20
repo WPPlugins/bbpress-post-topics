@@ -4,19 +4,25 @@ Plugin Name: Post Comments as bbPress Topics
 Plugin URI: http://www.rewweb.co.uk/bbp-topics-for-posts/
 Description: This plugin was 'bbPress Topics for Posts'.  It has been renamed at the request of WordPress.  It gives authors the option to replace the comments on a WordPress blog post or custom post type with a topic from an integrated bbPress install
 Author: Robin Wilson/Nick Chomey
-Version: 2.2.8
-Revision Date: 24/11/2024
+Version: 2.2.9
+Revision Date: 13/01/2025
 Author URI: http://www.rewweb.co.uk/
 Text Domain: bbpress-post-topics
-License: GPL3
+License: GPLv2 or later
+License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
 */
-/*  Copyright 2013-2024 David Dean, Robin Wilson,Nick Chomey
+/*  Copyright 2013-2025 David Dean, Robin Wilson,Nick Chomey
+ This program is free software; you can redistribute it and/or modify
+    it under the terms of the GNU General Public License, version 2, as 
+    published by the Free Software Foundation.
 
-   
-  https://www.gnu.org/licenses/gpl-3.0.html
+    This program is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
 
-
+   https://www.gnu.org/licenses/gpl-2.0.html
 	*/
 	
 
@@ -246,6 +252,7 @@ class BBP_PostTopics {
 				$bbppt_options ['enabled']= sanitize_text_field ($_POST['bbpress_topic']['enabled']);
 				$bbppt_options ['forum_id']= sanitize_text_field ($_POST['bbpress_topic']['forum_id']);
 				$bbppt_options ['copy_tags']=(!empty ($_POST['bbpress_topic']['copy_tags']) ? sanitize_text_field ($_POST['bbpress_topic']['copy_tags']) : '');
+				$bbppt_options ['copy_comments']=(!empty ($_POST['bbpress_topic']['copy_comments']) ? sanitize_text_field ($_POST['bbpress_topic']['copy_comments']) : '');
 				$bbppt_options ['use_defaults']= (!empty ($_POST['bbpress_topic']['use_defaults']) ? sanitize_text_field ($_POST['bbpress_topic']['use_defaults']) : '');
 				$bbppt_options ['display']= sanitize_text_field ($_POST['bbpress_topic']['display']);
 				$bbppt_options ['display-extras']['xcount'] = sanitize_text_field ($_POST['bbpress_topic']['display-extras']['xcount']);
