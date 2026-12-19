@@ -4,7 +4,7 @@ Plugin Name: Post Comments as bbPress Topics
 Plugin URI: http://www.rewweb.co.uk/bbp-topics-for-posts/
 Description: This plugin was 'bbPress Topics for Posts'.  It has been renamed at the request of WordPress.  It gives authors the option to replace the comments on a WordPress blog post or custom post type with a topic from an integrated bbPress install
 Author: Robin Wilson/Nick Chomey
-Version: 2.2.9
+Version: 2.3.0
 Revision Date: 13/01/2025
 Author URI: http://www.rewweb.co.uk/
 Text Domain: bbpress-post-topics
@@ -671,7 +671,8 @@ class BBP_PostTopics {
 			'copy_tags'      => false,
 			'copy_comments'  => false,
 			'display'        => false,
-			'display-extras' => false
+			'display-extras' => false,
+			'cache_clear' => false,
 		));
 		
 		$ex_options = wp_parse_args( get_option( 'bbpress_discussion_defaults' ), $ex_options );
@@ -753,6 +754,7 @@ class BBP_PostTopics {
 			'xreplies'	=> sprintf(__( 'Only the %s %s %s replies', 'bbpress-post-topics' ),'</label>', $xreplies_count_string, $xsort_select_string ),
 			'link'		=> __( 'A link to the topic', 'bbpress-post-topics' ) . '</label>'
 		);
+		
 		$display_formats = apply_filters( 'bbppt_display_format_options', $display_formats, 0 );
 		
 		?>
@@ -761,6 +763,10 @@ class BBP_PostTopics {
 			<input type="radio" name="bbpress_discussion_defaults[display]" id="bbpress_discussion_default_display_<?php echo esc_attr($format_code); ?>" value="<?php echo esc_attr($format_code) ; ?>" <?php checked($ex_options['display'], $format_code ) ?> /><label for="bbpress_discussion_default_display_<?php echo esc_attr($format_code) ; ?>"><?php echo ($format_label) ; ?></label><br />
 			<?php endforeach; ?>
 		</fieldset>
+		
+		<input type="checkbox" name="bbpress_discussion_defaults[cache_clear]" id="bbpress_discussion_defaults_cache_clear" <?php checked($ex_options['cache_clear'],'on') ?>>
+		<label for="bbpress_discussion_defaults_cache_clear"><?php _e('Clear Post cache on reply posting. Note: if you are using a caching plugin, the post displaying the topic and replies in place of comments might not update when someone posts a reply.  If this is happening, checking this box will force a post cache clear which should fix this issue.','bbpress-post-topics'); ?></label><br />
+
 		<?php
 		
 		do_action( 'bbppt_display_options_fields', 0 );
@@ -1024,6 +1030,15 @@ class BBP_PostTopics {
 	 
 	}
 	
+	function bpt_clear_cache ($reply_id) {
+		$topic_id = get_post_meta ($reply_id, '_bbp_topic_id', true) ;
+		$post_id = get_post_meta ($topic_id, '_bbp_bbppt_linked_post', true) ;
+		$post = array(
+		  'ID'           => $post_id,
+		 );
+		wp_update_post( $post ); 
+	}
+	
 
 } //end of class
 
@@ -1039,6 +1054,12 @@ add_filter( 'get_comments_number', 	array( &$bbp_post_topics, 'maybe_change_comm
 add_action( 'add_meta_boxes', array( &$bbp_post_topics, 'bpt_add_metabox' ) );
 //and add a comment to the old place where it was displayed before gutenberg
 add_action( 'post_comment_status_meta_box-options', array( &$bbp_post_topics, 'display_moved' ) );
+//enable clear cache if set
+$ex_options = get_option( 'bbpress_discussion_defaults' ) ;
+if (!empty ($ex_options['cache_clear'] )){
+		add_action( 'bbp_new_reply_post_extras', array( &$bbp_post_topics, 'bpt_clear_cache' ) ) ;
+		add_action( 'bbp_edit_reply', array( &$bbp_post_topics, 'bpt_clear_cache' ) ) ;
+}
 
 
 register_activation_hook( __FILE__, 'bbppt_activate' );

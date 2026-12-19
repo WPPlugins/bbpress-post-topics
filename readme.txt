@@ -1,8 +1,8 @@
 === Post Comments as bbPress Topics ===
 Contributors: robin-w,casiepa
 Tags: bbpress, topic, forum, comments, discussion
-Tested up to: 7.1
-Stable tag: 2.2.9
+Tested up to: 7.2
+Stable tag: 2.3.0
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -35,6 +35,9 @@ See <a href="http://www.simplethemes.com/tutorials/help/disable-comments-in-word
 
 == Changelog ==
 
+= 2.3.0 = 
+*added the ability to clear the post cache on someone posting a new reply for those using caching plugins
+
 = 2.2.9 = 
 *updated to correct error on Copy post comments to new topics
 
@@ -42,7 +45,7 @@ See <a href="http://www.simplethemes.com/tutorials/help/disable-comments-in-word
 *updated to correct errors on selecting existing topic
 
 = 2.2.7 = 
-*updated to correct errors on saving drafts and fix isssues where the 'classic editor' plugin was being used
+*updated to correct errors on saving drafts and fix issues where the 'classic editor' plugin was being used
 
 = 2.2.4 = 
 *further updated prior to re-open
